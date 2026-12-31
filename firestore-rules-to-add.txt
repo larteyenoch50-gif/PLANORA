@@ -1,0 +1,79 @@
+// ===== PLANORA: rules to ADD =====
+// Paste these lines INSIDE the existing  match /databases/{database}/documents { ... }  block,
+// just above its closing brace. Do not delete any existing rules (Dazzling & Lame still uses them).
+// Every Planora collection starts with pl_ so nothing else is touched.
+
+function plAdmin() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email.lower() == 'larteyenoch50@gmail.com'; }
+function plSigned() { return request.auth != null; }
+function plUid() { return request.auth.uid; }
+function plOrg() { return plAdmin() || (plSigned() && exists(/databases/$(database)/documents/pl_users/$(plUid())) && get(/databases/$(database)/documents/pl_users/$(plUid())).data.organiser == 'approved'); }
+function plAuto() { return !exists(/databases/$(database)/documents/pl_config/main) || get(/databases/$(database)/documents/pl_config/main).data.get('requireApproval', false) != true; }
+function plInAcl() { return plSigned() && plUid() in resource.data.acl; }
+function plInMgr() { return plSigned() && plUid() in resource.data.mgr; }
+function plMine() { return plSigned() && request.resource.data.cu == plUid(); }
+function plKeys(k) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(k); }
+
+match /pl_config/{id} {
+  allow read: if true;
+  allow write: if (id == 'main' && plAdmin()) || (id == 'places' && plOrg());
+}
+match /pl_users/{uid} {
+  allow read: if plSigned();
+  allow create: if plSigned() && uid == plUid()
+    && request.resource.data.admin == plAdmin()
+    && (plAdmin() || request.resource.data.organiser in ['none', 'pending']
+        || (request.resource.data.organiser == 'approved' && plAuto()));
+  allow update: if plAdmin() || (plSigned() && uid == plUid() && (plKeys(['name'])
+    || (plKeys(['organiser']) && (request.resource.data.organiser == 'pending'
+        || (request.resource.data.organiser == 'approved' && plAuto())))));
+  allow delete: if plAdmin();
+}
+match /pl_contacts/{uid} {
+  allow read: if plAdmin() || (plSigned() && uid == plUid());
+  allow write: if plAdmin() || (plSigned() && uid == plUid());
+}
+match /pl_events/{id} {
+  allow get: if plSigned() || resource.data.vis == 'public';
+  allow list: if plAdmin() || plInAcl() || (resource.data.vis == 'public' && resource.data.status == 'published');
+  allow create: if plMine() && request.resource.data.organiser == plUid() && plOrg();
+  allow update: if plAdmin() || plInMgr() || (plSigned() && plKeys(['taken']));
+  allow delete: if plAdmin() || plInMgr();
+}
+match /pl_regs/{id} {
+  allow read: if plAdmin() || plInAcl();
+  allow create: if plMine();
+  allow update: if plAdmin() || plInMgr() || (plSigned() && resource.data.cu == plUid() && plKeys(['status']));
+  allow delete: if plAdmin() || plInMgr();
+}
+match /pl_pays/{id} {
+  allow read: if plAdmin() || plInAcl();
+  allow create: if plMine();
+  allow update, delete: if plAdmin() || plInMgr();
+}
+match /pl_refunds/{id} {
+  allow read: if plAdmin() || plInAcl();
+  allow create: if plMine();
+  allow update, delete: if plAdmin() || plInMgr();
+}
+match /pl_exps/{id} {
+  allow read: if plAdmin() || plInAcl();
+  allow create: if plMine();
+  allow update: if plAdmin() || plInMgr() || (plSigned() && resource.data.cu == plUid() && resource.data.approval == 'pending' && request.resource.data.approval == 'pending');
+  allow delete: if plAdmin() || plInMgr();
+}
+match /pl_tasks/{id} {
+  allow read: if plAdmin() || plInAcl();
+  allow create: if plMine();
+  allow update: if plAdmin() || plInMgr() || (plInAcl() && plKeys(['done']));
+  allow delete: if plAdmin() || plInMgr();
+}
+match /pl_notes/{id} {
+  allow read: if plAdmin() || plInAcl();
+  allow create: if plMine();
+  allow update: if plInAcl() && plKeys(['read']);
+  allow delete: if plAdmin();
+}
+match /pl_audit/{id} {
+  allow read: if plAdmin();
+  allow create: if plMine();
+}
