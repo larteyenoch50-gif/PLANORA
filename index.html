@@ -622,12 +622,40 @@ function tTasks(e){
   '<div class="card tw"><div class="row" style="margin-bottom:12px"><h3>Tasks</h3><span class="sp"></span>'+(full?'<button class="btn s" data-act="addtask" data-id="'+e.id+'">+ Add task</button>':'')+'</div>'+
   (L.length?'<table><thead><tr><th></th><th>Task</th><th>Role</th><th>Assigned to</th><th>Due</th><th></th></tr></thead><tbody>'+L.map(function(t){var a=userBy(t.assignee);var mine=a&&u&&a.id===u.id;var late=!t.done&&t.due<today();return '<tr><td><input type="checkbox" '+(t.done?'checked':'')+' '+(full||mine?'':'disabled')+' data-act="tasktoggle" data-id="'+t.id+'" aria-label="Done" style="width:20px;min-height:20px"></td><td '+(t.done?'style="text-decoration:line-through;color:var(--mute)"':'')+'>'+esc(t.title)+'</td><td class="small">'+esc(t.role)+'</td><td>'+esc(a?a.name:'Unassigned')+'</td><td class="small" '+(late?'style="color:var(--bad)"':'')+'>'+fdate(t.due)+(late?' (late)':'')+'</td><td>'+(full?'<button class="btn s d" data-act="deltask" data-id="'+t.id+'">Delete</button>':'')+'</td></tr>'}).join('')+'</tbody></table><div class="small muted" style="margin-top:8px">'+L.filter(function(t){return t.done}).length+' of '+L.length+' done</div>':'<div class="empty">No tasks yet.</div>')+'</div>'}
 
+function attSummary(e){
+  var rs=regsOf(e.id),act=rs.filter(function(r){return r.status==='registered'}),ok=act.filter(function(r){return ticketOK(e,r)}),att=act.filter(function(r){return r.attended});
+  var left=e.cap-act.length,pct=e.cap?Math.round(act.length/e.cap*100):0,past=e.date<today();
+  var th=0,ta=0;S.events.forEach(function(x){if(x.organiser===e.organiser&&x.id!==e.id&&x.date<today()){regsOf(x.id).forEach(function(r){if(r.status==='registered'&&ticketOK(x,r)){th++;if(r.attended)ta++}})}});
+  var hist=th>=5,rate=hist?ta/th:.85,exp=Math.round(ok.length*rate),gates=gatesOf(e).length,staff=Math.max(gates,Math.ceil(exp/100));
+  var L=[];
+  if(left<=0)L.push(['bad','The event is full ('+act.length+' of '+e.cap+').']);else if(pct>=90)L.push(['warn','Almost full: only '+left+' spot'+(left>1?'s':'')+' left ('+pct+'% taken).']);
+  var unpaid=act.length-ok.length;if(unpaid>0&&!past)L.push(['warn',unpaid+' registered '+(unpaid>1?'people have':'person has')+' not paid in full, so no ticket yet.']);
+  if((e.dups||0)>=3)L.push(['warn',(e.dups)+' tickets were scanned more than once. Someone may be sharing a ticket or showing a screenshot.']);
+  if((e.rej||0)>=3)L.push(['warn',e.rej+' scans were turned away (unpaid, cancelled or wrong event).']);
+  var noshow=ok.filter(function(r){return !r.attended});
+  var txt=past?att.length+' of '+ok.length+' ticket holders checked in ('+(ok.length?Math.round(att.length/ok.length*100):0)+'%). '+noshow.length+' did not show up.'+(e.dups?' '+e.dups+' duplicate scan'+(e.dups>1?'s':'')+'.':''):'';
+  return {exp:exp,hist:hist,rate:Math.round(rate*100),staff:staff,alerts:L,noshow:noshow,past:past,txt:txt,ok:ok.length}}
 function tCheck(e){
-  var rs=regsOf(e.id);var att=rs.filter(function(r){return r.attended}).length;
-  return '<div class="grid">'+stat('Checked in',att+' of '+rs.length,rs.length?Math.round(att/rs.length*100)+'% attendance':'')+'</div>'+
-  '<div class="card"><h3>Verify a ticket</h3><form data-form="checkin" data-id="'+e.id+'" class="row" style="margin-top:10px"><input name="code" placeholder="Ticket code, e.g. T-AB12CD" style="max-width:300px" aria-label="Ticket code" autocomplete="off"><button class="btn">Check in</button></form><div class="row" style="margin-top:10px">'+(CLOUD?'<button type="button" class="btn" data-act="scanlive" data-id="'+e.id+'">Scan with camera</button> ':'')+'<label class="btn s o" style="cursor:pointer">Scan QR from photo<input type="file" id="scanfile" data-id="'+e.id+'" accept="image/*" capture="environment" hidden></label></div><div class="small muted" style="margin-top:8px" role="status">'+esc(ui.checkMsg||'Type the code printed under the QR code on the ticket, or take a photo of the QR code.')+'</div></div>'+
-  '<div class="card tw"><h3 style="margin-bottom:10px">Attendance</h3>'+(rs.length?'<table><thead><tr><th>Name</th><th>Ticket</th><th>Checked in</th><th></th></tr></thead><tbody>'+rs.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td class="small">'+(ticketOK(e,r)?esc(r.ticket):'<span class="muted">Not issued yet</span>')+'</td><td>'+(r.attended?'<span class="pill g">Yes</span>':'No')+'</td><td>'+(r.attended?'':'<button class="btn s o" data-act="manualin" data-id="'+r.id+'">Check in</button>')+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">No participants.</div>')+'</div>'}
-
+  var rs=regsOf(e.id,true),act=rs.filter(function(r){return r.status==='registered'}),can=canManage(e),G=gatesOf(e),T=typesOf(e);
+  var ok=act.filter(function(r){return ticketOK(e,r)}),att=act.filter(function(r){return r.attended}).length,notyet=ok.filter(function(r){return !r.attended}).length,inval=rs.length-ok.length;
+  var pctIn=ok.length?Math.round(att/ok.length*100):0,A=attSummary(e);
+  var smart='<div class="card"><h3>Attendance outlook</h3>'+
+    (A.alerts.length?A.alerts.map(function(x){return '<div class="note" style="margin-top:8px">'+esc(x[1])+'</div>'}).join(''):'<div class="small muted" style="margin-top:6px">No warnings right now.</div>')+
+    '<div class="small" style="margin-top:10px">'+(A.past?esc(A.txt):'About <b>'+A.exp+'</b> of your '+A.ok+' ticket holders are likely to come ('+A.rate+'% show-up, '+(A.hist?'based on your past events':'a typical rate, until you have more events')+').')+'</div>'+
+    '<div class="small" style="margin-top:6px">'+(A.past?'':'Suggested scanners: <b>'+A.staff+'</b> ('+G.length+' entrance'+(G.length>1?'s':'')+', about one scanner for every 100 arrivals). ')+'</div>'+
+    (A.past&&A.noshow.length?'<details style="margin-top:8px"><summary class="small" style="cursor:pointer">No-shows ('+A.noshow.length+')</summary><div class="small muted" style="margin-top:6px">'+A.noshow.map(function(r){return esc(r.name)}).join(', ')+'</div></details>':'')+'</div>';
+  var gcount=G.map(function(g){return [g,att?act.filter(function(r){return r.attended&&r.gate===g}).length:0]});
+  var setup=can?'<div class="card"><h3>Entrances and ticket types</h3><p class="small muted" style="margin:4px 0 10px">Staff you add in the Team and tasks tab can scan at any entrance. Everything updates live for everyone. Ticket types are labels for access (all tickets cost the same fee).</p>'+
+    '<div class="small"><b>Entrances</b></div><div class="row" style="margin:6px 0">'+G.map(function(g,i){return '<span class="pill">'+esc(g)+' \u00b7 '+gcount[i][1]+' in'+(G.length>1?' <button class="btn s d" data-act="rmgate" data-id="'+e.id+'" data-i="'+i+'" style="padding:0 6px;min-height:20px" aria-label="Remove">\u00d7</button>':'')+'</span>'}).join('')+'</div><form data-form="gate" data-id="'+e.id+'" class="row"><input name="name" placeholder="New entrance, e.g. VIP gate" style="max-width:240px" required><button class="btn s">Add</button></form>'+
+    '<div class="small" style="margin-top:14px"><b>Ticket types</b></div><div class="row" style="margin:6px 0">'+T.map(function(g,i){return '<span class="pill">'+esc(g)+(T.length>1?' <button class="btn s d" data-act="rmtype" data-id="'+e.id+'" data-i="'+i+'" style="padding:0 6px;min-height:20px" aria-label="Remove">\u00d7</button>':'')+'</span>'}).join('')+'</div><form data-form="ttype" data-id="'+e.id+'" class="row"><input name="name" placeholder="New type, e.g. VIP" style="max-width:240px" required><button class="btn s">Add</button></form></div>':'';
+  var rows=rs.map(function(r){var valid=ticketOK(e,r),st=r.status!=='registered'?'<span class="pill b">Cancelled</span>':r.attended?'<span class="pill g">In '+esc(hhmm(r.at))+(r.gate&&G.length>1?' \u00b7 '+esc(r.gate):'')+'</span>':valid?'<span class="pill">Waiting</span>':'<span class="pill b">Not paid</span>';
+    return '<tr data-q="'+esc((r.name+' '+(r.phone||'')+' '+(r.ticket||'')).toLowerCase())+'"><td>'+esc(r.name)+'<div class="small muted">'+esc(r.phone||'')+'</div></td><td class="small">'+(valid?esc(r.ticket):'<span class="muted">Not issued</span>')+'</td><td>'+(T.length>1&&can?'<select data-ty="'+r.id+'" aria-label="Ticket type" style="min-height:34px">'+T.map(function(x){return '<option'+((r.type||T[0])===x?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select>':esc(r.type||T[0]))+'</td><td>'+st+'</td><td>'+(r.status!=='registered'?'':r.attended?'<button class="btn s o" data-act="undoin" data-id="'+r.id+'">Undo</button>':'<button class="btn s o" data-act="manualin" data-id="'+r.id+'">Check in</button>')+'</td></tr>'}).join('');
+  return '<div class="grid">'+stat('Registered',act.length,'of '+e.cap+' places')+stat('Valid tickets',ok.length,inval?inval+' unpaid or cancelled':'all paid')+stat('Checked in',att,pctIn+'% of tickets')+stat('Not yet in',notyet)+'</div>'+
+  '<div class="bar" style="margin:4px 0 14px"><i style="width:'+pctIn+'%"></i></div>'+smart+
+  '<div class="card"><h3>Check in a guest</h3><div class="row" style="margin:8px 0"><span class="small muted">Entrance</span><select id="gatesel" aria-label="Entrance" style="max-width:200px">'+G.map(function(g){return '<option'+((ui.gate||G[0])===g?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select></div>'+
+  '<form data-form="checkin" data-id="'+e.id+'" class="row" style="margin-top:6px"><input name="code" placeholder="Ticket code, e.g. T-AB12CD" style="max-width:300px" aria-label="Ticket code" autocomplete="off"><button class="btn">Check in</button></form><div class="row" style="margin-top:10px">'+(CLOUD?'<button type="button" class="btn" data-act="scanlive" data-id="'+e.id+'">Scan with camera</button> ':'')+'<label class="btn s o" style="cursor:pointer">Scan QR from photo<input type="file" id="scanfile" data-id="'+e.id+'" accept="image/*" capture="environment" hidden></label></div><div class="small muted" style="margin-top:8px" role="status">'+esc(ui.checkMsg||'Scan the QR code on the ticket, type the code printed under it, or find the person in the list below.')+'</div></div>'+setup+
+  '<div class="card tw"><div class="row" style="margin-bottom:10px"><h3>Guest list</h3><span class="sp"></span><button class="btn s o" data-act="csvattend" data-id="'+e.id+'">Download attendance report</button></div>'+
+  (rs.length?'<input id="cksearch" placeholder="Search by name, phone or ticket code" aria-label="Search guests" style="width:100%;margin-bottom:10px" autocomplete="off"><table id="cklist"><thead><tr><th>Name</th><th>Ticket</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">No participants yet.</div>')+'</div>'}
 
 /* ---------- route contexts, destinations page, AI chat ---------- */
 function getRt(ctx){if(ctx==='plan'){if(!ui.rt)ui.rt=['Accra'];return ui.rt}var e=ev(ctx);return e?(e.route=e.route||[]):[]}
@@ -748,23 +776,29 @@ async function aiParse(q){q=String(q||'').trim();if(!q||ui.aiBusy)return;ui.aiTe
 
 /* ---------- live QR scanner (real website, needs the camera) ---------- */
 var SCAN=null;
-function checkCode(eid,raw){
+function gatesOf(e){return (e.gates&&e.gates.length)?e.gates:['Main gate']}
+function typesOf(e){return (e.types&&e.types.length)?e.types:['Regular']}
+function hhmm(t){try{return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(x){return ''}}
+function markIn(rg,gate){rg.attended=true;rg.gate=gate||'';rg.at=Date.now()}
+function checkCode(eid,raw,gate){
   var parts=String(raw||'').split('|'),code=parts[0].trim().toUpperCase();
-  if(!code)return {k:'bad',m:'No code found.'};
+  var e0=ev(eid);if(!code)return {k:'bad',m:'No code found.'};
   if(parts[1]&&parts[1].trim()&&parts[1].trim()!==eid)return {k:'bad',m:'This ticket is for a different event.'};
   var e=ev(eid),rg=S.regs.filter(function(r){return r.ev===eid&&r.ticket===code})[0];
-  if(!rg)return {k:'bad',m:'Code '+code+' is not for this event.'};
-  if(rg.status!=='registered')return {k:'bad',m:rg.name+' cancelled their registration.'};
-  if(!ticketOK(e,rg))return {k:'bad',m:rg.name+' has not paid in full. No valid ticket.'};
-  if(rg.attended)return {k:'warn',m:'Already checked in: '+rg.name};
-  rg.attended=true;audit('check-in',rg.name);save();return {k:'ok',m:'Checked in: '+rg.name}}
+  var bump=function(k){if(e0&&canManage(e0)){e0[k]=(e0[k]||0)+1;save()}};
+  if(!rg){bump('rej');return {k:'bad',m:'Code '+code+' is not for this event.'}}
+  if(rg.status!=='registered'){bump('rej');return {k:'bad',m:rg.name+' cancelled their registration.'}}
+  if(!ticketOK(e,rg)){bump('rej');return {k:'bad',m:rg.name+' has not paid in full. No valid ticket.'}}
+  var ty=rg.type||typesOf(e)[0];
+  if(rg.attended){bump('dups');return {k:'warn',m:'Already checked in: '+rg.name+(rg.at?' at '+hhmm(rg.at)+(rg.gate?' ('+rg.gate+')':''):'')}}
+  gate=gate||ui.gate||gatesOf(e)[0];markIn(rg,gate);audit('check-in',rg.name);save();return {k:'ok',m:'Checked in: '+rg.name+' \u00b7 '+ty}}
 function scanBeep(ok){try{var AC=window.AudioContext||window.webkitAudioContext;var c=new AC(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?880:220;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},ok?140:320)}catch(x){}try{navigator.vibrate&&navigator.vibrate(ok?60:[80,60,80])}catch(x){}}
 function scanClose(){if(!SCAN)return;var s=SCAN;SCAN=null;clearTimeout(s.t);try{s.stream&&s.stream.getTracks().forEach(function(t){t.stop()})}catch(x){}var b=document.getElementById('scanner');if(b)b.remove();draw()}
 function scanOpen(eid){
   var e=ev(eid);if(!e||SCAN)return;SCAN={eid:eid,last:'',lt:0};
   var box=document.createElement('div');box.id='scanner';
   box.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b0d12;color:#fff;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
-  box.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:12px 16px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.name)+'</b><span id="scount" style="font-size:14px;opacity:.85"></span><button id="sclose" type="button" style="background:#fff;color:#111;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer">Done</button></div>'+
+  box.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:12px 16px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.name)+'</b><select id="sgate" aria-label="Entrance" style="max-width:130px;border-radius:8px;padding:6px;font-size:14px">'+gatesOf(e).map(function(g){return '<option'+(g===ui.gate?' selected':'')+'>'+esc(g)+'</option>'}).join('')+'</select><span id="scount" style="font-size:14px;opacity:.85"></span><button id="sclose" type="button" style="background:#fff;color:#111;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer">Done</button></div>'+
    '<div style="position:relative;flex:1;min-height:0;background:#000"><video id="svid" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none"><div style="width:62%;max-width:300px;aspect-ratio:1;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div></div></div>'+
    '<div id="sres" role="status" style="padding:18px 16px;font-size:20px;font-weight:700;text-align:center;background:#1b1f2b;min-height:70px">Starting the camera\u2026</div>';
   document.body.appendChild(box);document.getElementById('sclose').onclick=scanClose;
@@ -778,7 +812,7 @@ function scanOpen(eid){
     res.textContent='Point the camera at a ticket QR code';
     var det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(x){}
     var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-    var hit=function(raw){if(!SCAN||!raw)return;var now=Date.now();if(raw===SCAN.last&&now-SCAN.lt<3500)return;SCAN.last=raw;SCAN.lt=now;var r=checkCode(eid,raw);show(r);scanBeep(r.k==='ok');upd()};
+    var hit=function(raw){if(!SCAN||!raw)return;var now=Date.now();if(raw===SCAN.last&&now-SCAN.lt<3500)return;SCAN.last=raw;SCAN.lt=now;var gs=document.getElementById('sgate'),r=checkCode(eid,raw,gs&&gs.value);show(r);scanBeep(r.k==='ok');upd()};
     var next=function(){if(SCAN)SCAN.t=setTimeout(tick,det?150:250)};
     var tick=function(){if(!SCAN)return;if(vid.readyState<2||!vid.videoWidth)return next();
       if(det){det.detect(vid).then(function(r){if(r&&r[0])hit(r[0].rawValue)}).catch(function(){}).then(next);return}
@@ -952,7 +986,10 @@ document.addEventListener('click',function(ev0){
   if(a==='confirmpay'){var p=S.pays.filter(function(q){return q.id===id})[0];p.status='recorded';p.by=u.id;p.at=Date.now();var rg=S.regs.filter(function(q){return q.id===p.reg})[0];if(rg&&rg.user)note(rg.user,'Your payment of '+money(p.amt)+' was confirmed. Reference '+p.ref+'.');audit('confirm payment',money(p.amt));save();toast('Payment recorded.');draw();return}
   if(a==='declinepay'){var p2=S.pays.filter(function(q){return q.id===id})[0];p2.status='declined';audit('decline payment',p2.ref);save();draw();return}
   if(a==='dorefund'){var rf=S.refunds.filter(function(q){return q.id===id})[0];rf.status='refunded';S.pays.push({id:uid(),reg:rf.reg,ev:rf.ev,type:'refund',amt:rf.amt,method:'Refund',ref:'REF-'+uid().toUpperCase().slice(0,6),status:'recorded',at:Date.now(),by:u.id,note:''});var rg2=S.regs.filter(function(q){return q.id===rf.reg})[0];if(rg2&&rg2.user)note(rg2.user,'Your refund of '+money(rf.amt)+' was processed.');audit('refund',money(rf.amt));save();draw();return}
-  if(a==='manualin'){var r5=S.regs.filter(function(q){return q.id===id})[0],e9=ev(r5.ev);if(!ticketOK(e9,r5)&&!confirm0())return;r5.attended=true;audit('check-in',r5.name);save();draw();return}
+  if(a==='manualin'){var r5=S.regs.filter(function(q){return q.id===id})[0],e9=ev(r5.ev);if(!ticketOK(e9,r5)&&!confirm0())return;markIn(r5,ui.gate||gatesOf(e9)[0]);audit('check-in',r5.name);save();draw();return}
+  if(a==='undoin'){var r6=S.regs.filter(function(q){return q.id===id})[0];if(r6){r6.attended=false;delete r6.gate;delete r6.at;audit('undo check-in',r6.name);save();draw()}return}
+  if(a==='rmgate'||a==='rmtype'){var e11=ev(id),k11=a==='rmgate'?'gates':'types',L11=(k11==='gates'?gatesOf(e11):typesOf(e11)).slice();if(L11.length>1){L11.splice(parseInt(t.getAttribute('data-i')),1);e11[k11]=L11;save();draw()}return}
+  if(a==='csvattend'){var e12=ev(id);fileSave('attendance-'+e12.name.replace(/[^A-Za-z0-9]+/g,'-')+'.csv',csv([['Name','Phone','Ticket','Type','Status','Checked in','Entrance','Time']].concat(regsOf(id,true).map(function(r){return [r.name,r.phone||'',r.ticket||'',r.type||typesOf(e12)[0],r.status!=='registered'?'Cancelled':(ticketOK(e12,r)?'Valid':'Not paid'),r.attended?'Yes':'No',r.gate||'',r.at?new Date(r.at).toLocaleString():'']}))));return}
   if(a==='aisave'){var o2=ui.aiOut,aa=ui.ai;var ne={id:uid(),name:'Trip to '+aa.stops.join(' and '),cat:'Excursion',desc:'Planned from the AI planner estimate.',cover:'',date:plus(30),start:'06:00',end:'20:00',location:aa.stops[0]||aa.dest,from:aa.from,dest:aa.dest,stops:aa.stops.slice(),cap:aa.n,deadline:plus(20),fee:Math.ceil(o2.per/5)*5,payDeadline:plus(25),vis:'public',status:'draft',organiser:u.id,req:'',policy:'paid',code:uid()+uid(),team:[],refundPolicy:'Refunds before the registration deadline.',sample:false,created:Date.now()};
     autoRoute(ne);S.events.push(ne);o2.lines.forEach(function(l,i){var cat=['Transportation','Accommodation','Food and drinks','Entrance fees','Miscellaneous','Miscellaneous'][i];S.exps.push({id:uid(),ev:ne.id,desc:l[0]+' (estimate)',cat:cat,budget:Math.round(l[1]),actual:0,date:today(),supplier:'',person:u.name,method:'',proof:'',approval:'approved',by:u.id})});
     audit('planner budget saved',ne.name);save();toast('Draft event created with the estimated budget.');go('manage/'+ne.id+'/budget');return}
@@ -987,6 +1024,7 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('input',function(e){var t=e.target;
   if(t.id==='wirange'&&ui.ai){ui.cancel=parseInt(t.value)||0;var wc=document.getElementById('wicount');if(wc)wc.textContent=ui.cancel;var wo=document.getElementById('wiout');if(wo)wo.textContent=plan(ui.ai,ui.rates||RATES,ui.cancel).what||'No cancellations.'}
+  if(t.id==='cksearch'){var q9=t.value.trim().toLowerCase();document.querySelectorAll('#cklist tr[data-q]').forEach(function(tr){tr.hidden=q9&&tr.getAttribute('data-q').indexOf(q9)<0})}
   if(t.id==='fq'){ui.f.q=t.value;var r=document.getElementById('results');if(r)r.innerHTML=results()}
   if(t.id==='floc'){ui.f.loc=t.value;var r2=document.getElementById('results');if(r2)r2.innerHTML=results()}
   if(t.id==='fmax'){ui.f.max=t.value;var r3=document.getElementById('results');if(r3)r3.innerHTML=results()}});
@@ -1001,10 +1039,10 @@ document.addEventListener('change',function(ev2){
   var t2=ev2.target;if(!t2||!t2.classList||!t2.classList.contains('destfile'))return;var f2=t2.files&&t2.files[0];if(!f2)return;var nm=t2.getAttribute('data-name');
   shrink(f2,function(url){S.dests=S.dests||{over:{},custom:[]};var c=S.dests.custom.filter(function(x){return x.name===nm})[0];if(c)c.img=url;else S.dests.over[nm]=url;audit('destination photo',nm);putDests();draw()})});
 document.addEventListener('change',function(ev1){
-  var t=ev1.target;if(!t||t.id!=='scanfile')return;var f=t.files&&t.files[0];var eid=t.getAttribute('data-id');if(!f)return;
-  var done=function(txt){var code=String(txt||'').split('|')[0].trim().toUpperCase();if(!code){ui.checkMsg='No QR code found in that photo. Type the code instead.';return draw()}
-    var e8=ev(eid),rg=S.regs.filter(function(r){return r.ev===eid&&r.ticket===code})[0];
-    if(!rg)ui.checkMsg='Code '+code+' not found for this event.';else if(rg.status!=='registered')ui.checkMsg=rg.name+' cancelled their registration.';else if(!ticketOK(e8,rg))ui.checkMsg=rg.name+' has not paid in full, so no valid ticket.';else if(rg.attended)ui.checkMsg='Already checked in: '+rg.name+'. Duplicate scan ignored.';else{rg.attended=true;ui.checkMsg='Checked in: '+rg.name+'.';audit('check-in',rg.name);save()}draw()};
+  var t=ev1.target;if(t&&t.id==='gatesel'){ui.gate=t.value;return}
+  if(t&&t.getAttribute&&t.getAttribute('data-ty')){var rgx=S.regs.filter(function(q){return q.id===t.getAttribute('data-ty')})[0];if(rgx){rgx.type=t.value;save()}return}
+  if(!t||t.id!=='scanfile')return;var f=t.files&&t.files[0];var eid=t.getAttribute('data-id');if(!f)return;
+  var done=function(txt){if(!String(txt||'').trim()){ui.checkMsg='No QR code found in that photo. Type the code instead.';return draw()}ui.checkMsg=checkCode(eid,txt).m;draw()};
   if(!('BarcodeDetector' in window)){ui.checkMsg='This browser cannot read QR codes from photos. Type the ticket code instead.';return draw()}
   createImageBitmap(f).then(function(bm){return new BarcodeDetector({formats:['qr_code']}).detect(bm)}).then(function(r){done(r&&r[0]&&r[0].rawValue)}).catch(function(){ui.checkMsg='Could not read that photo. Try again or type the code.';draw()})});
 document.addEventListener('submit',function(e){
@@ -1036,8 +1074,8 @@ document.addEventListener('submit',function(e){
   if(f==='invite'){var ee5=ev(id);var tu=S.users.filter(function(x){return x.email===String(d.email).trim().toLowerCase()})[0];if(!tu)return toast('No account with that email yet.');if(ee5.team.some(function(m){return m.user===tu.id}))return toast('Already on the team.');ee5.team.push({user:tu.id,email:tu.email,role:d.role});note(tu.id,'You were added to the team for '+ee5.name+' as '+d.role+'.');audit('invite',tu.name);ui.modal=null;save();draw();return}
   if(f==='addpart'){var ee6=ev(id);if(slots(ee6)<1)return toast('Event is full.');addReg(ee6,d.name.trim(),d.phone,null);ui.modal=null;save();draw();return}
   if(f==='bulk'){var ee7=ev(id);var added=0,skip=0;String(d.list).split('\n').forEach(function(line){line=line.trim();if(!line)return;var p=line.split(',');var nm=p[0].trim();if(!nm)return;if(slots(ee7)<1||regsOf(id).some(function(r){return r.name.toLowerCase()===nm.toLowerCase()})){skip++;return}addReg(ee7,nm,(p[1]||'').trim(),null);added++});ui.modal=null;save();toast(added+' added'+(skip?', '+skip+' skipped (full or duplicate)':'')+'.');draw();return}
-  if(f==='checkin'){var ee8=ev(id);var code=String(d.code).trim().toUpperCase();var rg3=S.regs.filter(function(r){return r.ev===id&&r.ticket===code})[0];
-    if(!rg3)ui.checkMsg='Code '+code+' not found for this event.';else if(rg3.status!=='registered')ui.checkMsg=rg3.name+' cancelled their registration.';else if(!ticketOK(ee8,rg3))ui.checkMsg=rg3.name+' has not paid in full, so no valid ticket.';else if(rg3.attended)ui.checkMsg='Already checked in: '+rg3.name+'. Duplicate scan ignored.';else{rg3.attended=true;ui.checkMsg='Checked in: '+rg3.name+'.';audit('check-in',rg3.name);save()}draw();return}
+  if(f==='gate'||f==='ttype'){var e13=ev(id),nm=String(d.name||'').trim();if(!nm)return;var k13=f==='gate'?'gates':'types',L13=(k13==='gates'?gatesOf(e13):typesOf(e13)).slice();if(L13.indexOf(nm)<0)L13.push(nm);e13[k13]=L13;save();draw();return}
+  if(f==='checkin'){ui.checkMsg=checkCode(id,d.code).m;draw();return}
   if(f==='adddest'){var fl=e.target.querySelector('input[type=file]').files[0];if(!fl)return toast('Choose a picture first.');var nm2=d.name.trim();S.dests=S.dests||{over:{},custom:[]};if(destList().some(function(x){return x.name.toLowerCase()===nm2.toLowerCase()}))return toast('That destination already exists.');
     shrink(fl,function(url){S.dests.custom.push({name:nm2,desc:d.desc||'',img:url});audit('destination added',nm2);putDests();draw()});return}
   if(f==='chat'){chatSend(d.q);return}
