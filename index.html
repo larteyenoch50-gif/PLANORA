@@ -1057,7 +1057,7 @@ function cListenPublic(){var F=CL.F,fs=CL.fs;
 function cListenPrivate(uid){var F=CL.F,fs=CL.fs,col=function(n){return F.collection(fs,'pl_'+n)};
   var mine=function(n){return CADMIN?col(n):F.query(col(n),F.where('acl','array-contains',uid))};
   CUNS.push(F.onSnapshot(col('users'),function(snap){var old={};S.users.forEach(function(u){old[u.id]=u.phone});S.users=snap.docs.map(function(d){var o=d.data();o.id=d.id;if(old[d.id]!==undefined)o.phone=old[d.id];return o});
-    CUB={};S.users.forEach(function(u){var d=JSON.parse(JSON.stringify(u));delete d.phone;CUB[u.id]={s:canon(d)}});cdraw()},function(e){console.warn('users',e)}));
+    CUB={};S.users.forEach(function(u){var d=JSON.parse(JSON.stringify(u));delete d.phone;CUB[u.id]={s:canon(d)}});cdraw()},function(e){console.warn('users',e);toast('Could not load accounts ('+(e&&e.code||'error')+'). Check the Firestore rules.')}));
   CUNS.push(F.onSnapshot(CADMIN?col('contacts'):F.query(col('contacts'),F.where('cu','==',uid)),function(snap){snap.docs.forEach(function(d){CPH[d.id]=d.data().phone||'';var u=userBy(d.id);if(u)u.phone=CPH[d.id]});cdraw()},function(e){console.warn('contacts',e)}));
   CUNS.push(F.onSnapshot(mine('events'),function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});CMAPS['events:mine']=m;crebuild('events')},function(e){console.warn('events',e)}));
   ['regs','pays','refunds','exps','tasks','notes'].forEach(function(n){CUNS.push(F.onSnapshot(mine(n),function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});CMAPS[n+':a']=m;crebuild(n)},function(e){console.warn(n,e)}))});
@@ -1069,7 +1069,7 @@ function cEnsureProfile(user){var F=CL.F,fs=CL.fs,uid=user.uid,em=String(user.em
     if(s.exists()){var d=s.data();if(CADMIN&&(!d.admin||d.organiser!=='approved'))return F.updateDoc(F.doc(fs,'pl_users',uid),{admin:true,organiser:'approved'});return}
     var p=ui.pend||{};ui.pend=null;var org=CADMIN?'approved':(p.want==='org'?(S.settings.requireApproval?'pending':'approved'):'none');
     var nu={id:uid,name:p.name||user.displayName||em.split('@')[0],email:em,organiser:org,status:'active',admin:!!CADMIN,created:Date.now(),cu:uid};
-    return F.setDoc(F.doc(fs,'pl_users',uid),nu).then(function(){if(p.phone)return F.setDoc(F.doc(fs,'pl_contacts',uid),{phone:p.phone,cu:uid})})}).catch(function(e){console.warn('profile',e)})}
+    return F.setDoc(F.doc(fs,'pl_users',uid),nu).then(function(){if(p.phone)return F.setDoc(F.doc(fs,'pl_contacts',uid),{phone:p.phone,cu:uid})})}).catch(function(e){console.warn('profile',e);toast('Could not save your profile ('+(e&&e.code||'error')+'). Check the Firestore rules.')})}
 function cAuthMsg(e){var c=e&&e.code||'';if(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c))return 'Wrong email or password.';if(c==='auth/email-already-in-use')return 'That email already has an account. Sign in instead.';if(c==='auth/weak-password')return 'Choose a password with at least 6 characters.';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return '';if(c==='auth/network-request-failed')return 'No connection. Try again.';if(c==='auth/operation-not-allowed')return 'This sign-in method is not switched on yet.';return 'Could not sign in. '+(c||'')}
 function cloudInit(){
   var B='https://www.gstatic.com/firebasejs/10.14.1/';
