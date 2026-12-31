@@ -625,7 +625,7 @@ function tTasks(e){
 function tCheck(e){
   var rs=regsOf(e.id);var att=rs.filter(function(r){return r.attended}).length;
   return '<div class="grid">'+stat('Checked in',att+' of '+rs.length,rs.length?Math.round(att/rs.length*100)+'% attendance':'')+'</div>'+
-  '<div class="card"><h3>Verify a ticket</h3><form data-form="checkin" data-id="'+e.id+'" class="row" style="margin-top:10px"><input name="code" placeholder="Ticket code, e.g. T-AB12CD" style="max-width:300px" aria-label="Ticket code" autocomplete="off"><button class="btn">Check in</button></form><div class="row" style="margin-top:10px"><label class="btn s o" style="cursor:pointer">Scan QR from photo<input type="file" id="scanfile" data-id="'+e.id+'" accept="image/*" capture="environment" hidden></label></div><div class="small muted" style="margin-top:8px" role="status">'+esc(ui.checkMsg||'Type the code printed under the QR code on the ticket, or take a photo of the QR code.')+'</div></div>'+
+  '<div class="card"><h3>Verify a ticket</h3><form data-form="checkin" data-id="'+e.id+'" class="row" style="margin-top:10px"><input name="code" placeholder="Ticket code, e.g. T-AB12CD" style="max-width:300px" aria-label="Ticket code" autocomplete="off"><button class="btn">Check in</button></form><div class="row" style="margin-top:10px">'+(CLOUD?'<button type="button" class="btn" data-act="scanlive" data-id="'+e.id+'">Scan with camera</button> ':'')+'<label class="btn s o" style="cursor:pointer">Scan QR from photo<input type="file" id="scanfile" data-id="'+e.id+'" accept="image/*" capture="environment" hidden></label></div><div class="small muted" style="margin-top:8px" role="status">'+esc(ui.checkMsg||'Type the code printed under the QR code on the ticket, or take a photo of the QR code.')+'</div></div>'+
   '<div class="card tw"><h3 style="margin-bottom:10px">Attendance</h3>'+(rs.length?'<table><thead><tr><th>Name</th><th>Ticket</th><th>Checked in</th><th></th></tr></thead><tbody>'+rs.map(function(r){return '<tr><td>'+esc(r.name)+'</td><td class="small">'+(ticketOK(e,r)?esc(r.ticket):'<span class="muted">Not issued yet</span>')+'</td><td>'+(r.attended?'<span class="pill g">Yes</span>':'No')+'</td><td>'+(r.attended?'':'<button class="btn s o" data-act="manualin" data-id="'+r.id+'">Check in</button>')+'</td></tr>'}).join('')+'</tbody></table>':'<div class="empty">No participants.</div>')+'</div>'}
 
 
@@ -745,6 +745,49 @@ async function aiParse(q){q=String(q||'').trim();if(!q||ui.aiBusy)return;ui.aiTe
     if(!A.stops.length){ui.aiErr='I could not find a place in that. Name where you are going, for example "Wli Falls".'}else runPlan(A)}
   catch(err){var c=err&&err.code;ui.aiErr=c==='not_granted'?'You said no to the AI request. Press the button again and allow it.':c==='rate_limited'?'Too many requests. Wait a minute and try again.':'Claude could not read that. Try again, or fill in the details below.'}
   ui.aiBusy=false;draw()}
+
+/* ---------- live QR scanner (real website, needs the camera) ---------- */
+var SCAN=null;
+function checkCode(eid,raw){
+  var parts=String(raw||'').split('|'),code=parts[0].trim().toUpperCase();
+  if(!code)return {k:'bad',m:'No code found.'};
+  if(parts[1]&&parts[1].trim()&&parts[1].trim()!==eid)return {k:'bad',m:'This ticket is for a different event.'};
+  var e=ev(eid),rg=S.regs.filter(function(r){return r.ev===eid&&r.ticket===code})[0];
+  if(!rg)return {k:'bad',m:'Code '+code+' is not for this event.'};
+  if(rg.status!=='registered')return {k:'bad',m:rg.name+' cancelled their registration.'};
+  if(!ticketOK(e,rg))return {k:'bad',m:rg.name+' has not paid in full. No valid ticket.'};
+  if(rg.attended)return {k:'warn',m:'Already checked in: '+rg.name};
+  rg.attended=true;audit('check-in',rg.name);save();return {k:'ok',m:'Checked in: '+rg.name}}
+function scanBeep(ok){try{var AC=window.AudioContext||window.webkitAudioContext;var c=new AC(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=ok?880:220;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},ok?140:320)}catch(x){}try{navigator.vibrate&&navigator.vibrate(ok?60:[80,60,80])}catch(x){}}
+function scanClose(){if(!SCAN)return;var s=SCAN;SCAN=null;clearTimeout(s.t);try{s.stream&&s.stream.getTracks().forEach(function(t){t.stop()})}catch(x){}var b=document.getElementById('scanner');if(b)b.remove();draw()}
+function scanOpen(eid){
+  var e=ev(eid);if(!e||SCAN)return;SCAN={eid:eid,last:'',lt:0};
+  var box=document.createElement('div');box.id='scanner';
+  box.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b0d12;color:#fff;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+  box.innerHTML='<div style="display:flex;align-items:center;gap:10px;padding:12px 16px"><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.name)+'</b><span id="scount" style="font-size:14px;opacity:.85"></span><button id="sclose" type="button" style="background:#fff;color:#111;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer">Done</button></div>'+
+   '<div style="position:relative;flex:1;min-height:0;background:#000"><video id="svid" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none"><div style="width:62%;max-width:300px;aspect-ratio:1;border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div></div></div>'+
+   '<div id="sres" role="status" style="padding:18px 16px;font-size:20px;font-weight:700;text-align:center;background:#1b1f2b;min-height:70px">Starting the camera\u2026</div>';
+  document.body.appendChild(box);document.getElementById('sclose').onclick=scanClose;
+  var res=document.getElementById('sres'),cnt=document.getElementById('scount'),vid=document.getElementById('svid');
+  var upd=function(){var all=regsOf(eid),a=all.filter(function(r){return r.attended}).length;cnt.textContent=a+' of '+all.length+' in'};upd();
+  var show=function(r){res.textContent=r.m;res.style.background=r.k==='ok'?'#17895a':r.k==='warn'?'#a86a00':'#b3303a'};
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){show({k:'bad',m:'This browser cannot use the camera here. Type the ticket code instead.'});return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(stream){
+    if(!SCAN){stream.getTracks().forEach(function(t){t.stop()});return}
+    SCAN.stream=stream;vid.srcObject=stream;vid.play&&vid.play().catch(function(){});
+    res.textContent='Point the camera at a ticket QR code';
+    var det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(x){}
+    var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    var hit=function(raw){if(!SCAN||!raw)return;var now=Date.now();if(raw===SCAN.last&&now-SCAN.lt<3500)return;SCAN.last=raw;SCAN.lt=now;var r=checkCode(eid,raw);show(r);scanBeep(r.k==='ok');upd()};
+    var next=function(){if(SCAN)SCAN.t=setTimeout(tick,det?150:250)};
+    var tick=function(){if(!SCAN)return;if(vid.readyState<2||!vid.videoWidth)return next();
+      if(det){det.detect(vid).then(function(r){if(r&&r[0])hit(r[0].rawValue)}).catch(function(){}).then(next);return}
+      if(!window.jsQR)return next();
+      var w=Math.min(640,vid.videoWidth),h=Math.round(vid.videoHeight*w/vid.videoWidth);cv.width=w;cv.height=h;cx.drawImage(vid,0,0,w,h);
+      try{var q=window.jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(q&&q.data)hit(q.data)}catch(x){}next()};
+    if(!det&&!window.jsQR){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onerror=function(){show({k:'bad',m:'Could not load the QR reader. Check your connection.'})};document.head.appendChild(sc)}
+    tick()
+  }).catch(function(err){var n=err&&err.name;show({k:'bad',m:n==='NotAllowedError'||n==='SecurityError'?'Camera is blocked. Allow the camera for this site in your browser settings, then try again.':'Could not start the camera. Type the ticket code instead.'})})}
 function plan(a,r,cancelN){
   var n=a.n,days=a.days;
   var transport=r.transport*a.km;var stay=days>1?(days-1)*r.stay*n:0;var food=r.food*days*n;var ent=r.entrance*n;var misc=r.misc*days*n;
@@ -876,6 +919,7 @@ document.addEventListener('click',function(ev0){
   if(a==='login'){S.session=id;save();go('dash');draw();return}
   if(a==='logout'){if(CLOUD){cLogout().then(function(){go('dash');draw()});return}S.session=null;save();go('dash');draw();return}
   if(a==='google'){cGoogle();return}
+  if(a==='scanlive'){scanOpen(id);return}
   if(a==='resetpw'){var em0=document.querySelector('form[data-form=login] input[name=email]');cReset(em0&&em0.value);return}
   if(a==='reset'&&CLOUD){toast('Reset is switched off on the live website.');return}
   if(a==='reset'){ui.modal={t:'confirm',title:'Reset all data?',text:'This deletes everything in this browser and starts again with an empty site.',ok:'Yes, reset',act:'reset2'};return draw()}
