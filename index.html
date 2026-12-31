@@ -770,9 +770,9 @@ function vAdmin(a){
   return '<div class="wrap"><h1>Administrator</h1>'+tabs+b+'</div>'}
 
 function vSignin(){
-  if(CLOUD){return '<div class="wrap" style="max-width:640px"><h1>Sign in</h1>'+(ui.cerr?'<div class="banner">'+esc(ui.cerr)+'</div>':'')+'<div class="card form"><button class="btn" data-act="google" type="button" style="width:100%">Continue with Google</button><p class="small muted full" style="margin:6px 0 0">Fastest way in. No password to remember.</p></div>'+
+  if(CLOUD){return '<div class="wrap" style="max-width:640px"><h1>Sign in</h1>'+(CUID&&!me()?'<div class="banner">You are signed in, but your profile has not loaded. <button class="btn s o" data-act="logout" type="button">Sign out and try again</button></div>':'')+(ui.cerr?'<div class="banner">'+esc(ui.cerr)+'</div>':'')+'<div class="card form"><button class="btn" data-act="google" type="button" style="width:100%">Continue with Google</button><p class="small muted full" style="margin:6px 0 0">Fastest way in. No password to remember.</p></div>'+
   '<form class="card form" data-form="login"><h3 class="full">Sign in with email</h3><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><div class="full row"><button class="btn">Sign in</button><button class="btn o" data-act="resetpw" type="button">Forgot password?</button></div></form>'+
-  '<form class="card form" data-form="signup"><h3 class="full">Create an account</h3><label>Full name<input name="name" required></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Phone<input name="phone"></label><label>Password (6 or more characters)<input name="password" type="password" required minlength="6" autocomplete="new-password"></label><label>I want to<select name="want"><option value="join">Join events</option><option value="org">Join and organise events</option></select></label><div class="full"><button class="btn">Create account</button></div></form></div>'}
+  '<form class="card form" data-form="signup"><h3 class="full">Create an account</h3><label>Full name<input name="name" required></label><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Phone<input name="phone"></label><label>Password (6 or more characters)<input name="password" type="password" required minlength="6" autocomplete="new-password"></label><label>I want to<select name="want"><option value="join">Join events</option><option value="org">Join and organise events</option></select></label><div class="full"><button class="btn">Create account</button></div></form><p class="small muted" style="margin-top:14px">Connection status: '+esc((ui.dbg&&ui.dbg.length)?ui.dbg.join(' · '):'starting…')+'</p></div>'}
   var first=S.users.length===0;
   var login=S.users.length?'<form class="card form" data-form="login"><h3 class="full">Sign in</h3><label class="full">Email<input name="email" type="email" required></label><div class="full"><button class="btn">Sign in</button></div></form>':'';
   return '<div class="wrap" style="max-width:640px"><h1>'+(first?'Get started':'Sign in')+'</h1><div class="banner">Accounts live only in this browser for now and have no passwords. Real sign-in with email verification and password recovery comes with a proper backend.'+(first?' <b>The first account you create becomes the platform admin and can organise events.</b>':'')+'</div>'+login+
@@ -1014,7 +1014,8 @@ function mayWrite(c,id,bd){
   if(bd.cu===CUID&&(c==='regs'||c==='exps'))return true;
   if((c==='notes'||c==='tasks')&&bd.acl&&bd.acl.indexOf(CUID)>=0)return true;
   return false}
-function cfail(err){console.warn(err);if(!CFAILED){CFAILED=1;setTimeout(function(){CFAILED=0},2500);toast(err&&err.code==='permission-denied'?'You do not have permission to do that.':'That change could not be saved. Check your connection.')}
+function cdbg(m){ui.dbg=(ui.dbg||[]).concat(m).slice(-8);if(location.hash.indexOf('signin')>0)cdraw()}
+function cfail(err){cdbg('save failed: '+(err&&err.code||err));console.warn(err);if(!CFAILED){CFAILED=1;setTimeout(function(){CFAILED=0},2500);toast(err&&err.code==='permission-denied'?'You do not have permission to do that.':'That change could not be saved. Check your connection.')}
   CCOL.forEach(function(c){crebuild(c,true)})}
 function cinc(evId,n){return CL.F.updateDoc(CL.F.doc(CL.fs,'pl_events',evId),{taken:CL.F.increment(n)})}
 function cloudSync(){if(!CL||!CUID)return;clearTimeout(CTM);CTM=setTimeout(doSync,30)}
@@ -1057,7 +1058,7 @@ function cListenPublic(){var F=CL.F,fs=CL.fs;
 function cListenPrivate(uid){var F=CL.F,fs=CL.fs,col=function(n){return F.collection(fs,'pl_'+n)};
   var mine=function(n){return CADMIN?col(n):F.query(col(n),F.where('acl','array-contains',uid))};
   CUNS.push(F.onSnapshot(col('users'),function(snap){var old={};S.users.forEach(function(u){old[u.id]=u.phone});S.users=snap.docs.map(function(d){var o=d.data();o.id=d.id;if(old[d.id]!==undefined)o.phone=old[d.id];return o});
-    CUB={};S.users.forEach(function(u){var d=JSON.parse(JSON.stringify(u));delete d.phone;CUB[u.id]={s:canon(d)}});cdraw()},function(e){console.warn('users',e);toast('Could not load accounts ('+(e&&e.code||'error')+'). Check the Firestore rules.')}));
+    CUB={};S.users.forEach(function(u){var d=JSON.parse(JSON.stringify(u));delete d.phone;CUB[u.id]={s:canon(d)}});cdraw()},function(e){console.warn('users',e);cdbg('accounts error: '+(e&&e.code||e));toast('Could not load accounts ('+(e&&e.code||'error')+'). Check the Firestore rules.')}));
   CUNS.push(F.onSnapshot(CADMIN?col('contacts'):F.query(col('contacts'),F.where('cu','==',uid)),function(snap){snap.docs.forEach(function(d){CPH[d.id]=d.data().phone||'';var u=userBy(d.id);if(u)u.phone=CPH[d.id]});cdraw()},function(e){console.warn('contacts',e)}));
   CUNS.push(F.onSnapshot(mine('events'),function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});CMAPS['events:mine']=m;crebuild('events')},function(e){console.warn('events',e)}));
   ['regs','pays','refunds','exps','tasks','notes'].forEach(function(n){CUNS.push(F.onSnapshot(mine(n),function(snap){var m={};snap.docs.forEach(function(d){m[d.id]=d.data()});CMAPS[n+':a']=m;crebuild(n)},function(e){console.warn(n,e)}))});
@@ -1069,22 +1070,22 @@ function cEnsureProfile(user){var F=CL.F,fs=CL.fs,uid=user.uid,em=String(user.em
     if(s.exists()){var d=s.data();if(CADMIN&&(!d.admin||d.organiser!=='approved'))return F.updateDoc(F.doc(fs,'pl_users',uid),{admin:true,organiser:'approved'});return}
     var p=ui.pend||{};ui.pend=null;var org=CADMIN?'approved':(p.want==='org'?(S.settings.requireApproval?'pending':'approved'):'none');
     var nu={id:uid,name:p.name||user.displayName||em.split('@')[0],email:em,organiser:org,status:'active',admin:!!CADMIN,created:Date.now(),cu:uid};
-    return F.setDoc(F.doc(fs,'pl_users',uid),nu).then(function(){if(p.phone)return F.setDoc(F.doc(fs,'pl_contacts',uid),{phone:p.phone,cu:uid})})}).catch(function(e){console.warn('profile',e);toast('Could not save your profile ('+(e&&e.code||'error')+'). Check the Firestore rules.')})}
+    return F.setDoc(F.doc(fs,'pl_users',uid),nu).then(function(){if(p.phone)return F.setDoc(F.doc(fs,'pl_contacts',uid),{phone:p.phone,cu:uid})})}).catch(function(e){console.warn('profile',e);cdbg('profile error: '+(e&&e.code||e));toast('Could not save your profile ('+(e&&e.code||'error')+'). Check the Firestore rules.')})}
 function cAuthMsg(e){var c=e&&e.code||'';if(/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c))return 'Wrong email or password.';if(c==='auth/email-already-in-use')return 'That email already has an account. Sign in instead.';if(c==='auth/weak-password')return 'Choose a password with at least 6 characters.';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return '';if(c==='auth/network-request-failed')return 'No connection. Try again.';if(c==='auth/operation-not-allowed')return 'This sign-in method is not switched on yet.';return 'Could not sign in. '+(c||'')}
 function cloudInit(){
   var B='https://www.gstatic.com/firebasejs/10.14.1/';
   return Promise.all([import(B+'firebase-app.js'),import(B+'firebase-firestore.js'),import(B+'firebase-auth.js')]).then(function(m){
-    var app=m[0].initializeApp(CLOUD.firebaseConfig);CL={F:m[1],U:m[2],fs:m[1].getFirestore(app),auth:m[2].getAuth(app)};
+    var app=m[0].initializeApp(CLOUD.firebaseConfig);CL={F:m[1],U:m[2],fs:m[1].getFirestore(app),auth:m[2].getAuth(app)};cdbg('server code loaded');
     cListenPublic();
     CL.U.onAuthStateChanged(CL.auth,function(user){
-      if(user){CUID=user.uid;CADMIN=!!ADMIN_EMAIL&&String(user.email||'').toLowerCase()===ADMIN_EMAIL&&user.emailVerified;S.session=user.uid;cEnsureProfile(user).then(function(){cListenPrivate(user.uid);cloudSync()})}
-      else{CUID=null;CADMIN=false;S.session=null;cStop();draw()}
+      if(user){cdbg('signed in as '+user.email+(user.emailVerified?' (verified)':' (not verified)'));CUID=user.uid;CADMIN=!!ADMIN_EMAIL&&String(user.email||'').toLowerCase()===ADMIN_EMAIL&&user.emailVerified;S.session=user.uid;cEnsureProfile(user).then(function(){cdbg('profile ready');cListenPrivate(user.uid);cloudSync()})}
+      else{cdbg('not signed in');CUID=null;CADMIN=false;S.session=null;cStop();draw()}
       ui.cready=true;cdraw()})
-  }).catch(function(e){console.warn(e);ui.cerr='Could not reach the server. Check your connection and refresh.';draw()})}
+  }).catch(function(e){console.warn(e);ui.cerr='Could not reach the server. Check your connection and refresh.';cdbg('load error: '+(e&&e.message||e));draw()})}
 function cSignIn(d){var U=CL.U;return U.signInWithEmailAndPassword(CL.auth,String(d.email).trim(),String(d.password)).then(function(){go('dash');draw()}).catch(function(e){toast(cAuthMsg(e))})}
 function cSignUp(d){var U=CL.U;ui.pend={name:String(d.name).trim(),phone:String(d.phone||'').trim(),want:d.want};
   return U.createUserWithEmailAndPassword(CL.auth,String(d.email).trim(),String(d.password)).then(function(r){try{U.sendEmailVerification(r.user)}catch(e){}go('dash');toast('Account created. We sent a link to confirm your email.');draw()}).catch(function(e){ui.pend=null;toast(cAuthMsg(e))})}
-function cGoogle(){var U=CL.U;return U.signInWithPopup(CL.auth,new U.GoogleAuthProvider()).then(function(){go('dash');draw()}).catch(function(e){var m=cAuthMsg(e);if(m)toast(m)})}
+function cGoogle(){if(!CL){toast('Still connecting to the server. Wait a few seconds and try again.');return}cdbg('opening Google window');var U=CL.U;return U.signInWithPopup(CL.auth,new U.GoogleAuthProvider()).then(function(){go('dash');draw()}).catch(function(e){cdbg('google error: '+(e&&e.code||e));var m=cAuthMsg(e);if(m)toast(m);else toast('The Google window was closed before finishing.')})}
 function cReset(email){if(!email)return toast('Type your email first, then tap Forgot password.');CL.U.sendPasswordResetEmail(CL.auth,String(email).trim()).then(function(){toast('Password reset link sent. Check your email.')}).catch(function(e){toast(cAuthMsg(e))})}
 function cLogout(){return CL.U.signOut(CL.auth)}
 
