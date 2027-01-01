@@ -291,18 +291,22 @@ var canOrganise=function(){var u=me();return !!(u&&(u.admin||u.organiser==='appr
 var teamRole=function(e,u){if(!u)return null;var t=e.team.filter(function(m){return m.user===u.id})[0];return t?t.role:null};
 var canManage=function(e){var u=me();return !!(u&&(u.admin||e.organiser===u.id))};
 var canAssist=function(e){var u=me();return canManage(e)||!!teamRole(e,u)};
+var merchOf=function(e){return Array.isArray(e.merch)?e.merch:[]};
+var merchTotal=function(r){return (r.merch||[]).reduce(function(a,m){return a+m.price*m.qty},0)};
+var merchText=function(r){return (r.merch||[]).map(function(m){return m.qty+' x '+m.name+(m.size?' ('+m.size+')':'')}).join(', ')};
+var dueOf=function(e,r){return (e.fee||0)+merchTotal(r)};
 var regsOf=function(eid,all){return S.regs.filter(function(r){return r.ev===eid&&(all||r.status==='registered')})};
 var paidBy=function(reg){return S.pays.filter(function(p){return p.reg===reg&&p.status==='recorded'}).reduce(function(a,p){return a+(p.type==='refund'?-p.amt:p.amt)},0)};
-var money2=function(e){var rs=regsOf(e.id);var exp=rs.length*e.fee;var col=0;rs.forEach(function(r){col+=Math.min(paidBy(r.id),9e9)});
+var money2=function(e){var rs=regsOf(e.id);var exp=0;rs.forEach(function(r){exp+=dueOf(e,r)});var col=0;rs.forEach(function(r){col+=Math.min(paidBy(r.id),9e9)});
   var all=S.pays.filter(function(p){return p.ev===e.id&&p.status==='recorded'}).reduce(function(a,p){return a+(p.type==='refund'?-p.amt:p.amt)},0);
-  var out=0;rs.forEach(function(r){out+=Math.max(0,e.fee-paidBy(r.id))});
+  var out=0;rs.forEach(function(r){out+=Math.max(0,dueOf(e,r)-paidBy(r.id))});
   var ex=S.exps.filter(function(x){return x.ev===e.id});
   var bud=ex.reduce(function(a,x){return a+num(x.budget)},0);
   var act=ex.filter(function(x){return x.approval==='approved'}).reduce(function(a,x){return a+num(x.actual)},0);
   var pend=ex.filter(function(x){return x.approval==='pending'}).length;
   var cnt=rs.length;
   return {expected:exp,collected:all,outstanding:out,budget:bud,actual:act,variance:act-bud,remaining:bud-act,perHead:cnt?act/cnt:0,surplus:all-act,count:cnt,pend:pend,exps:ex}};
-var ticketOK=function(e,r){if(r.status!=='registered')return false;if(e.policy==='registered'||e.fee===0)return true;return paidBy(r.id)>=e.fee};
+var ticketOK=function(e,r){if(r.status!=='registered')return false;if(e.policy==='registered'||dueOf(e,r)===0)return true;return paidBy(r.id)>=dueOf(e,r)-0.001};
 var cnt=function(e){return (!CLOUD||canManage(e))?regsOf(e.id).length:Math.max(0,e.taken||0)};
 var slots=function(e){return Math.max(0,e.cap-cnt(e))};
 var visible=function(e){var u=me();if(e.status==='draft')return !!(u&&canAssist(e));if(e.vis==='public'&&e.status!=='archived')return true;return !!(u&&(canAssist(e)||S.regs.some(function(r){return r.ev===e.id&&r.user===u.id})))};
@@ -463,7 +467,7 @@ function vEvent(id,code){
   var reg=u&&S.regs.filter(function(r){return r.ev===e.id&&r.user===u.id&&r.status==='registered'})[0];
   var org=userBy(e.organiser);var s=slots(e);var closed=e.deadline<today()||e.status!=='published';
   var act='';
-  if(reg){var pd=paidBy(reg.id);act='<div class="note">You are registered. Paid '+money(pd)+' of '+money(e.fee)+'. <a href="#/regs">Open my registration</a></div>'}
+  if(reg){var pd=paidBy(reg.id);act='<div class="note">You are registered. Paid '+money(pd)+' of '+money(dueOf(e,reg))+'. <a href="#/regs">Open my registration</a></div>'}
   else if(!u)act='<a class="btn" href="#/signin">Sign in to register</a>';
   else if(closed)act='<button class="btn" disabled>Registration closed</button>';
   else if(!s)act='<button class="btn" disabled>Event is full</button>';
@@ -474,6 +478,7 @@ function vEvent(id,code){
   (e.flyer?'<h3>Flyer</h3><img src="'+e.flyer+'" alt="Event flyer" style="max-width:360px;border-radius:12px;display:block">':'')+
   (e.route&&e.route.length>1?'<h3>Route</h3>'+routeUI(e.route,e.id,false):(e.stops&&e.stops.length>1?'<h3>Stops</h3><ol class="muted" style="margin:6px 0 0 20px">'+e.stops.map(function(p){return '<li>'+esc(p)+'</li>'}).join('')+'</ol>':''))+
   (e.gallery?'<h3>Photos</h3><div class="gal">'+e.gallery.split('\n').map(function(g){return '<a href="'+esc(g)+'" target="_blank" rel="noopener"><img src="'+esc(g)+'" alt="Event photo" loading="lazy"></a>'}).join('')+'</div>':'')+
+  (merchOf(e).length?'<h3>Merch you can add</h3><ul class="muted" style="margin:6px 0 0 20px">'+merchOf(e).map(function(m){return '<li>'+esc(m.name)+' \u00b7 '+money(m.price)+(m.sizes&&m.sizes.length?' <span class="small">(sizes '+esc(m.sizes.join(', '))+')</span>':'')+'</li>'}).join('')+'</ul><p class="small muted">You choose merch while registering. It is added to your total.</p>':'')+
   (e.req?'<h3>What to bring</h3><p class="muted" style="white-space:pre-wrap">'+esc(e.req)+'</p>':'')+
   '<h3>Organiser</h3><p class="muted">'+esc(org?org.name:'Organiser')+'</p><h3>Cancellations</h3><p class="muted">'+esc(e.refundPolicy)+'</p><div class="row" style="margin-top:16px">'+act+'<a class="btn o" target="_blank" rel="noopener" href="'+waLink(e)+'">Share on WhatsApp</a><button class="btn o" data-act="sharecard" data-id="'+e.id+'">Save share image</button></div></div></div>'}
 
@@ -481,10 +486,10 @@ function vRegs(){
   var u=me();var L=S.regs.filter(function(r){return r.user===u.id}).sort(function(a,b){return b.at-a.at});
   if(!L.length)return '<div class="wrap"><h1>My registrations</h1><div class="card empty">You have not registered for any event yet. <a href="#/discover">Discover events</a></div></div>';
   return '<div class="wrap"><h1>My registrations</h1><div class="grid w">'+L.map(function(r){
-    var e=ev(r.ev);if(!e)return '';var pd=paidBy(r.id);var bal=Math.max(0,e.fee-pd);var tk=ticketOK(e,r);
+    var e=ev(r.ev);if(!e)return '';var pd=paidBy(r.id);var due=dueOf(e,r);var bal=Math.max(0,due-pd);var tk=ticketOK(e,r);
     return '<div class="card"><h3><a href="#/event/'+e.id+'/'+e.code+'" style="color:inherit">'+esc(e.name)+'</a></h3><div class="muted small">'+fdate(e.date)+' \u00b7 '+esc(e.location)+'</div>'+
-    '<div class="row" style="margin:10px 0"><span class="pill '+(r.status==='registered'?'g':'b')+'">'+(r.status==='registered'?'Registered':'Cancelled')+'</span>'+(e.fee?'<span class="pill '+(bal?'w':'g')+'">'+(bal?'Balance '+money(bal):'Fully paid')+'</span>':'')+(r.attended?'<span class="pill i">Attended</span>':'')+'</div>'+
-    (e.fee?'<div class="bar"><i style="width:'+Math.min(100,pd/e.fee*100)+'%"></i></div><div class="small muted" style="margin:6px 0">Paid '+money(pd)+' of '+money(e.fee)+'</div>':'')+
+    '<div class="row" style="margin:10px 0"><span class="pill '+(r.status==='registered'?'g':'b')+'">'+(r.status==='registered'?'Registered':'Cancelled')+'</span>'+(due?'<span class="pill '+(bal?'w':'g')+'">'+(bal?'Balance '+money(bal):'Fully paid')+'</span>':'')+(r.attended?'<span class="pill i">Attended</span>':'')+'</div>'+
+    (r.merch&&r.merch.length?'<div class="small muted" style="margin:4px 0">Merch: '+esc(merchText(r))+'</div>':'')+(due?'<div class="bar"><i style="width:'+Math.min(100,pd/due*100)+'%"></i></div><div class="small muted" style="margin:6px 0">Paid '+money(pd)+' of '+money(due)+'</div>':'')+
     '<div class="row">'+(r.status==='registered'?(bal?'<button class="btn s" data-act="payopen" data-id="'+r.id+'">Pay</button>':'')+(tk?'<button class="btn s o" data-act="ticket" data-id="'+r.id+'">Ticket</button>':'<span class="small muted">Ticket after full payment</span>')+'<button class="btn s d" data-act="cancelreg" data-id="'+r.id+'">Cancel</button>':'')+'</div></div>'}).join('')+'</div></div>'}
 
 function vPay(){
@@ -523,7 +528,7 @@ function vDash(){
   var next=L.filter(function(e){return e.date>=t&&e.status!=='cancelled'&&e.status!=='archived'}).sort(function(a,b){return a.date<b.date?-1:1});
   var n=next[0];var m=n&&org?money2(n):null;
   var days=n?Math.max(0,Math.round((new Date(n.date+'T00:00:00')-new Date(t+'T00:00:00'))/864e5)):0;
-  var pPaid=0,pBal=0;myRegs.forEach(function(r){var e=ev(r.ev);if(!e)return;var pd=paidBy(r.id);pPaid+=pd;pBal+=Math.max(0,e.fee-pd)});
+  var pPaid=0,pBal=0;myRegs.forEach(function(r){var e=ev(r.ev);if(!e)return;var pd=paidBy(r.id);pPaid+=pd;pBal+=Math.max(0,dueOf(e,r)-pd)});
   var circles=!org?[[String(myRegs.length),'My events'],[short(pPaid),'Paid'],[short(pBal),'Balance'],[n?String(days):'-',n?(days===1?'Day to go':'Days to go'):'Next event']]:n?[[m.count+'/'+n.cap,'Registered'],[short(m.collected),'Collected'],[short(m.actual),'Spent'],[String(days),days===1?'Day to go':'Days to go']]:[[String(L.length),'Events'],[String(tot.reg),'Participants'],[short(tot.col),'Collected'],[short(tot.exp),'Spent']];
   var tl='<div class="tl">'+circles.map(function(c,i){return (i?'<div class="ln"></div>':'')+'<div class="c"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'}).join('')+'</div>';
   var Aov=ui.seenOv?'':' in';var head=u0?'':homeHead(Aov);var hero=head+landingHero(u0,Aov,false)+(u0?'<div class="tl card" style="padding:18px;background:var(--panel)">'+circles.map(function(c,i){return (i?'<div class="ln"></div>':'')+'<div class="c"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'}).join('')+'</div>':'');ui.seenOv=true;
@@ -577,12 +582,19 @@ function tOverview(e){
   '<div class="card"><h3>Collection progress</h3><div class="bar" style="margin:10px 0"><i style="width:'+pct+'%"></i></div><div class="small muted">'+Math.round(pct)+'% of expected revenue collected</div></div>'+
   '<div class="card"><h3>Share this event</h3><p class="small muted" style="word-break:break-all">'+esc(link)+'</p>'+(e.vis==='private'?'<p class="small muted">Private event. Only people with this link can open it.</p>':'')+'<div class="row" style="margin-top:10px"><a class="btn s o" target="_blank" rel="noopener" href="'+waLink(e)+'">Share on WhatsApp</a><button class="btn s o" data-act="pdfrep" data-id="'+e.id+'">Download PDF report</button><button class="btn s o" data-act="xlsrep" data-id="'+e.id+'">Download Excel</button></div></div>'+
   '<div class="card"><h3>Route</h3>'+routeUI(getRt(e.id),e.id,full)+(full?'<p class="small muted" style="margin-top:8px">Build longer routes on the <a href="#/places">Destinations</a> page.</p>':'')+'</div>'+
+  (full?merchCard(e):'')+
   (full?'<div class="card"><h3>Event status</h3><div class="row" style="margin-top:10px">'+(e.status!=='published'&&e.status!=='cancelled'&&e.status!=='archived'?'<button class="btn s" data-act="setstatus" data-id="'+e.id+'" data-v="published">Publish</button>':'')+(e.status==='published'?'<button class="btn s o" data-act="setstatus" data-id="'+e.id+'" data-v="draft">Unpublish</button><button class="btn s d" data-act="setstatus" data-id="'+e.id+'" data-v="cancelled">Cancel event</button>':'')+(e.status!=='archived'?'<button class="btn s o" data-act="setstatus" data-id="'+e.id+'" data-v="archived">Archive</button>':'')+(e.status==='cancelled'||e.status==='archived'?'<button class="btn s o" data-act="setstatus" data-id="'+e.id+'" data-v="draft">Restore as draft</button>':'')+'</div></div>':'')}
 
+function merchCard(e){
+  var L=merchOf(e),regs=regsOf(e.id);
+  var tally=function(m){var by={},tot=0;regs.forEach(function(r){(r.merch||[]).forEach(function(x){if(x.id===m.id){tot+=x.qty;var k=x.size||'any';by[k]=(by[k]||0)+x.qty}})});return {tot:tot,by:by}};
+  return '<div class="card"><h3>Merch for guests</h3><p class="small muted">Guests pick merch while registering and it is added to what they pay. Leave empty if you have none.</p>'+
+  (L.length?'<div style="margin-top:8px">'+L.map(function(m,i){var t=tally(m);var det=Object.keys(t.by).map(function(k){return k+' \u00d7'+t.by[k]}).join(', ');return '<div class="row" style="margin-top:8px"><span><b>'+esc(m.name)+'</b> \u00b7 '+money(m.price)+(m.sizes&&m.sizes.length?' <span class="small muted">('+esc(m.sizes.join(', '))+')</span>':'')+'<br><span class="small muted">Ordered: '+t.tot+(det&&t.tot?' ('+esc(det)+')':'')+'</span></span><span class="sp"></span><button class="btn s d" data-act="rmmerch" data-id="'+e.id+'" data-i="'+i+'">Remove</button></div>'}).join('')+'</div>':'')+
+  '<form data-form="merch" data-id="'+e.id+'" class="form" style="margin-top:12px"><label>Item name<input name="name" required placeholder="e.g. T-shirt"></label><label>Price (\u20b5)<input name="price" type="number" min="0.01" step="0.01" required></label><label class="full">Sizes (optional, separate with commas)<input name="sizes" placeholder="S, M, L, XL"></label><div class="full"><button class="btn s">Add merch</button></div></form></div>'}
 function tPeople(e){
   var L=regsOf(e.id,true).sort(function(a,b){return a.at-b.at});
   return '<div class="card tw"><div class="row" style="margin-bottom:12px"><h3>Participants ('+regsOf(e.id).length+')</h3><span class="sp"></span>'+(canManage(e)?'<button class="btn s o" data-act="addpart" data-id="'+e.id+'">+ Add participant</button><button class="btn s o" data-act="bulk" data-id="'+e.id+'">Bulk import</button>':'')+'<button class="btn s o" data-act="csvpeople" data-id="'+e.id+'">Export CSV</button></div>'+
-  (L.length?'<table><thead><tr><th>Name</th><th>Contact</th><th>Registered</th><th>Status</th><th>Paid</th><th>Balance</th><th>Attended</th>'+(canManage(e)?'<th>Remind</th>':'')+'</tr></thead><tbody>'+L.map(function(r){var pd=paidBy(r.id);var u=userBy(r.user);var rl=canManage(e)&&r.status==='registered'?remindLink(e,r):'';return '<tr><td>'+esc(r.name)+'</td><td class="small">'+esc(r.phone||(u&&u.phone)||'')+'<br>'+esc(u?u.email:'')+'</td><td class="small">'+ts(r.at)+'</td><td><span class="pill '+(r.status==='registered'?'g':'b')+'">'+r.status+'</span></td><td>'+money(pd)+'</td><td>'+(r.status==='registered'?money(Math.max(0,e.fee-pd)):'')+'</td><td>'+(r.attended?'Yes':'No')+'</td>'+(canManage(e)?'<td>'+(rl?'<a class="btn s o" target="_blank" rel="noopener" href="'+rl+'">WhatsApp</a>':'<span class="small muted">'+(r.status==='registered'?'No phone':'')+'</span>')+'</td>':'')+'</tr>'}).join('')+'</tbody></table>':'<div class="empty">No participants yet.</div>')+'</div>'}
+  (L.length?'<table><thead><tr><th>Name</th><th>Contact</th><th>Registered</th><th>Status</th><th>Merch</th><th>Paid</th><th>Balance</th><th>Attended</th>'+(canManage(e)?'<th>Remind</th>':'')+'</tr></thead><tbody>'+L.map(function(r){var pd=paidBy(r.id);var u=userBy(r.user);var rl=canManage(e)&&r.status==='registered'?remindLink(e,r):'';return '<tr><td>'+esc(r.name)+'</td><td class="small">'+esc(r.phone||(u&&u.phone)||'')+'<br>'+esc(u?u.email:'')+'</td><td class="small">'+ts(r.at)+'</td><td><span class="pill '+(r.status==='registered'?'g':'b')+'">'+r.status+'</span></td><td class="small">'+esc(merchText(r))+'</td><td>'+money(pd)+'</td><td>'+(r.status==='registered'?money(Math.max(0,dueOf(e,r)-pd)):'')+'</td><td>'+(r.attended?'Yes':'No')+'</td>'+(canManage(e)?'<td>'+(rl?'<a class="btn s o" target="_blank" rel="noopener" href="'+rl+'">WhatsApp</a>':'<span class="small muted">'+(r.status==='registered'?'No phone':'')+'</span>')+'</td>':'')+'</tr>'}).join('')+'</tbody></table>':'<div class="empty">No participants yet.</div>')+'</div>'}
 
 function tPayments(e){
   var rs=regsOf(e.id,true).map(function(r){return r.id});
@@ -720,7 +732,7 @@ function shareCardPng(e,cb){var cv=document.createElement('canvas');cv.width=108
   else{x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,1250,1080,100);x.fillStyle='#fff';x.font='400 36px sans-serif';x.fillText(fdate(e.date)+' \u00b7 '+e.start+' \u00b7 '+(e.fee?money(e.fee):'Free'),50,1312)}
   cb(cv)};var url=e.flyer||e.cover;if(!url)return done(null);var im=new Image();im.onload=function(){done(im)};im.onerror=function(){done(null)};im.src=url}
 function phoneWa(p){var d=String(p||'').replace(/\D/g,'');if(!d)return '';if(d.charAt(0)==='0')d='233'+d.slice(1);return d}
-function remindLink(e,r){var u=userBy(r.user);var ph=phoneWa(r.phone||(u&&u.phone));if(!ph)return '';var bal=Math.max(0,e.fee-paidBy(r.id));var msg='Hello '+r.name.split(' ')[0]+', a reminder about '+e.name+' on '+fdate(e.date)+' at '+e.start+(e.location?' ('+e.location+')':'')+'.'+(bal?' Your balance is '+money(bal)+', please pay by '+fdate(e.payDeadline)+'.':' You are fully paid. See you there!');return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg)}
+function remindLink(e,r){var u=userBy(r.user);var ph=phoneWa(r.phone||(u&&u.phone));if(!ph)return '';var bal=Math.max(0,dueOf(e,r)-paidBy(r.id));var msg='Hello '+r.name.split(' ')[0]+', a reminder about '+e.name+' on '+fdate(e.date)+' at '+e.start+(e.location?' ('+e.location+')':'')+'.'+(bal?' Your balance is '+money(bal)+', please pay by '+fdate(e.payDeadline)+'.':' You are fully paid. See you there!');return 'https://wa.me/'+ph+'?text='+encodeURIComponent(msg)}
 function waLink(e){var link=location.href.split('#')[0]+'#/event/'+e.id+(e.vis==='private'?'/'+e.code:'');return 'https://wa.me/?text='+encodeURIComponent(e.name+' \u00b7 '+fdate(e.date)+(e.fee?' \u00b7 '+money(e.fee):' \u00b7 Free')+'\nJoin here: '+link)}
 /* planner */
 var RATES={transport:12,stay:150,food:70,entrance:25,misc:15};
@@ -874,11 +886,12 @@ function vSignin(){
 function modal(){
   var m=ui.modal;if(!m)return '';var h='';
   var close='<button class="btn s o" data-act="close" type="button">Close</button>';
-  if(m.t==='pay'){var r=S.regs.filter(function(x){return x.id===m.id})[0],e=ev(r.ev);var bal=Math.max(0,e.fee-paidBy(r.id));
+  if(m.t==='wiz'){h=wizModal()}
+  else if(m.t==='pay'){var r=S.regs.filter(function(x){return x.id===m.id})[0],e=ev(r.ev);var bal=Math.max(0,dueOf(e,r)-paidBy(r.id));
     h='<h2>Pay for '+esc(e.name)+'</h2>'+(e.payLink?'<p class="muted small">Balance '+money(bal)+'. Step 1: pay on Paystack. Step 2: come back here and tell the organiser what you paid, so they can confirm it.</p><p><a class="btn" target="_blank" rel="noopener" href="'+esc(e.payLink)+'">1. Open Paystack to pay</a></p><p class="small muted">Use the amount '+money(bal)+' on the Paystack page. This site does not see your card or phone details.</p>':'<p class="muted small">Balance '+money(bal)+'. No money is taken on this site yet. This creates a pending payment for the organiser to confirm.</p>')+'<form data-form="paystart" data-id="'+r.id+'" class="form"><label class="full">Amount (\u20b5)<input name="amt" type="number" min="1" max="'+bal+'" step="0.01" value="'+bal+'" required></label><label class="full">Method<select name="method">'+(e.payLink?'<option>Paystack</option>':'')+'<option>Mobile Money</option><option>Visa / Mastercard</option><option>Cash</option></select></label><label class="full">'+(e.payLink?'Paystack reference from your receipt':'Your transaction reference (optional)')+'<input name="ref"></label><div class="full row"><button class="btn">'+(e.payLink?'2. I have paid, tell the organiser':'Create pending payment')+'</button>'+close+'</div></form>'}
   else if(m.t==='ticket'){var r2=S.regs.filter(function(x){return x.id===m.id})[0],e2=ev(r2.ev);h='<h2>'+esc(e2.name)+'</h2><p class="muted small">'+fdate(e2.date)+' \u00b7 '+esc(e2.start)+'</p><div id="qr" style="background:#fff;padding:12px;border-radius:12px;width:min(100%,200px);margin:14px 0;display:flex;justify-content:center"></div><p><b>'+esc(r2.name)+'</b><br><span class="muted">Ticket '+esc(r2.ticket)+'</span></p><div class="row"><button class="btn s" data-act="tkdl" data-id="'+r2.id+'" type="button">Save ticket</button><button class="btn s o" data-act="close" type="button">Close</button></div>'}
   else if(m.t==='receipt'){var p=S.pays.filter(function(x){return x.id===m.id})[0],r3=S.regs.filter(function(x){return x.id===p.reg})[0],e3=ev(p.ev);h='<h2>Receipt</h2><div class="card" style="margin:12px 0"><div class="muted small">'+ts(p.at)+'</div><p><b>'+money(p.amt)+'</b> received from '+esc(r3.name)+'</p><p class="muted small">'+esc(e3.name)+'<br>Method: '+esc(p.method)+'<br>Reference: '+esc(p.ref)+'<br>Entry '+esc(p.id)+' (recorded manually by the organiser)</p></div><div class="row">'+close+'</div>'}
-  else if(m.t==='recpay'){var e4=ev(m.id);var rs=regsOf(e4.id);h='<h2>Record a payment</h2><form data-form="recpay" data-id="'+e4.id+'" class="form"><label class="full">Participant<select name="reg">'+rs.map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+' (balance '+money(Math.max(0,e4.fee-paidBy(r.id)))+')</option>'}).join('')+'</select></label><label>Amount (\u20b5)<input name="amt" type="number" min="0.01" step="0.01" required></label><label>Method<select name="method"><option>Mobile Money</option><option>Paystack</option><option>Cash</option><option>Bank transfer</option><option>Visa / Mastercard</option></select></label><label class="full">Reference<input name="ref" placeholder="Paystack reference, Mobile Money ID or receipt number"></label><div class="full row"><button class="btn">Record</button>'+close+'</div></form>'}
+  else if(m.t==='recpay'){var e4=ev(m.id);var rs=regsOf(e4.id);h='<h2>Record a payment</h2><form data-form="recpay" data-id="'+e4.id+'" class="form"><label class="full">Participant<select name="reg">'+rs.map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+' (balance '+money(Math.max(0,dueOf(e4,r)-paidBy(r.id)))+')</option>'}).join('')+'</select></label><label>Amount (\u20b5)<input name="amt" type="number" min="0.01" step="0.01" required></label><label>Method<select name="method"><option>Mobile Money</option><option>Paystack</option><option>Cash</option><option>Bank transfer</option><option>Visa / Mastercard</option></select></label><label class="full">Reference<input name="ref" placeholder="Paystack reference, Mobile Money ID or receipt number"></label><div class="full row"><button class="btn">Record</button>'+close+'</div></form>'}
   else if(m.t==='exp'){var x=m.xid?S.exps.filter(function(q){return q.id===m.xid})[0]:{desc:'',cat:XC[0],budget:'',actual:'',date:today(),supplier:'',person:me().name,method:'Mobile Money',proof:''};
     h='<h2>'+(m.xid?'Edit budget item':'Add budget item')+'</h2><form data-form="exp" data-id="'+m.id+'" data-x="'+(m.xid||'')+'" class="form"><label class="full">Description<input name="desc" required value="'+esc(x.desc)+'"></label><label>Category<select name="cat">'+XC.map(function(c){return '<option '+(x.cat===c?'selected':'')+'>'+c+'</option>'}).join('')+'</select></label><label>Date<input type="date" name="date" value="'+esc(x.date)+'"></label><label>Budgeted (\u20b5)<input type="number" min="0" step="0.01" name="budget" value="'+esc(x.budget)+'"></label><label>Actual (\u20b5)<input type="number" min="0" step="0.01" name="actual" value="'+esc(x.actual)+'"></label><label>Supplier<input name="supplier" value="'+esc(x.supplier)+'"></label><label>Person responsible<input name="person" value="'+esc(x.person)+'"></label><label>Payment method<input name="method" value="'+esc(x.method)+'"></label><label>Receipt link (optional)<input name="proof" type="url" value="'+esc(x.proof)+'"></label>'+(canManage(ev(m.id))?'':'<div class="full note">Your expense will wait for the organiser to approve it.</div>')+'<div class="full row"><button class="btn">Save</button>'+close+'</div></form>'}
   else if(m.t==='task'){var e5=ev(m.id);var ppl=[userBy(e5.organiser)].concat(e5.team.map(function(t){return userBy(t.user)})).filter(Boolean);h='<h2>Add task</h2><form data-form="task" data-id="'+m.id+'" class="form"><label class="full">Task<input name="title" required></label><label>Role<select name="role">'+TEAMROLES.map(function(r){return '<option>'+r+'</option>'}).join('')+'</select></label><label>Assign to<select name="assignee">'+ppl.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('')+'</select></label><label>Due<input type="date" name="due" value="'+plus(7)+'"></label><div class="full row"><button class="btn">Add</button>'+close+'</div></form>'}
@@ -917,6 +930,42 @@ function draw(){
 
 /* ---------- actions ---------- */
 function fd(form){var o={};new FormData(form).forEach(function(v,k){o[k]=v});return o}
+function wizSteps(e){var a=['Details'];if(merchOf(e).length)a.push('Merch');a.push('Pay');return a}
+function wizLines(e,W){var out=[];merchOf(e).forEach(function(m){var sz=(m.sizes&&m.sizes.length)?m.sizes:[''];sz.forEach(function(z){var q=W.cart[m.id+'|'+z]||0;if(q>0)out.push({id:m.id,name:m.name,size:z,price:m.price,qty:q})})});return out}
+function wizDone(pay){
+  var W=ui.wiz,e=W&&ev(W.eid),u=me();if(!e||!u)return;
+  if(e.status!=='published'||e.deadline<today())return toast('Registration is closed.');
+  if(S.regs.some(function(r){return r.ev===e.id&&r.user===u.id&&r.status==='registered'}))return toast('You are already registered.');
+  if(slots(e)<1)return toast('Sorry, this event is full.');
+  var r=addReg(e,W.name,W.phone,u.id);r.merch=wizLines(e,W);
+  var total=dueOf(e,r),mt=merchTotal(r);
+  if(pay&&total>0){S.pays.push({id:uid(),reg:r.id,ev:e.id,type:'payment',amt:total,method:pay.method,ref:pay.ref||('PEND-'+uid().toUpperCase().slice(0,6)),status:'pending',at:Date.now(),by:u.id,note:''});note(e.organiser,r.name+' started a payment of '+money(total)+' ('+pay.method+'). Confirm it when received.')}
+  note(e.organiser,r.name+' registered for '+e.name+(mt?' with merch worth '+money(mt):'')+'.');
+  note(u.id,'You are registered for '+e.name+(total?'. Total '+money(total)+(pay?', payment pending confirmation.':'. Pay by '+fdate(e.payDeadline)+'.'):'.'));
+  audit('register',e.name);ui.wiz=null;ui.modal=null;save();toast('You are registered.');go('regs');draw()}
+function wizModal(){
+  var W=ui.wiz,e=W&&ev(W.eid);if(!e)return '';
+  var steps=wizSteps(e),cur=steps[W.i]||'Pay';
+  var head='<div class="row" style="gap:6px;margin-bottom:12px">'+steps.map(function(n,i){return '<span class="pill '+(i===W.i?'g':'')+'" style="'+(i===W.i?'font-weight:700':'')+'">'+(i+1)+'. '+n+'</span>'}).join('')+'</div>';
+  var close='<button class="btn s o" data-act="close" type="button">Close</button>';
+  var back=W.i>0?'<button class="btn s o" data-act="wizback" type="button">Back</button>':close;
+  var lines=wizLines(e,W),mt=lines.reduce(function(a,m){return a+m.price*m.qty},0),total=(e.fee||0)+mt;
+  var h='<h2>Register for '+esc(e.name)+'</h2>'+head;
+  if(cur==='Details'){
+    h+='<form data-form="wiz1" class="form"><label class="full">Your full name<input name="name" required autocomplete="name" value="'+esc(W.name)+'"></label><label class="full">Phone or WhatsApp number<input name="phone" type="tel" required autocomplete="tel" placeholder="e.g. 024 123 4567" value="'+esc(W.phone)+'"></label><div class="full row"><button class="btn">Next</button>'+close+'</div></form>'}
+  else if(cur==='Merch'){
+    h+='<p class="muted small">Pick any merch you want. Whatever you pick is added to your total. You can skip this step.</p>'+merchOf(e).map(function(m){var sz=(m.sizes&&m.sizes.length)?m.sizes:[''];return '<div class="card" style="margin:8px 0;padding:12px"><div class="row"><b>'+esc(m.name)+'</b><span class="sp"></span><span>'+money(m.price)+'</span></div>'+sz.map(function(z){var k=m.id+'|'+z,q=W.cart[k]||0;return '<div class="row" style="margin-top:8px"><span class="muted small" style="min-width:60px">'+(z?'Size '+esc(z):'Quantity')+'</span><span class="sp"></span><button class="btn s o" type="button" data-act="wizq" data-k="'+esc(k)+'" data-d="-1" aria-label="One less" '+(q?'':'disabled')+'>\u2212</button><b style="min-width:24px;text-align:center">'+q+'</b><button class="btn s o" type="button" data-act="wizq" data-k="'+esc(k)+'" data-d="1" aria-label="One more">+</button></div>'}).join('')+'</div>'}).join('')+
+    '<div class="row" style="margin:12px 0"><span>Merch so far</span><span class="sp"></span><b>'+money(mt)+'</b></div><div class="row"><button class="btn" type="button" data-act="wizmerchnext">'+(lines.length?'Next':'Skip merch')+'</button>'+back+'</div>'}
+  else{
+    h+='<div class="card" style="margin:8px 0;padding:12px"><h3>Your bill</h3>'+
+    '<div class="row" style="margin-top:8px"><span>Ticket</span><span class="sp"></span><span>'+(e.fee?money(e.fee):'Free')+'</span></div>'+
+    lines.map(function(m){return '<div class="row" style="margin-top:6px"><span class="small">'+m.qty+' \u00d7 '+esc(m.name)+(m.size?' ('+esc(m.size)+')':'')+'</span><span class="sp"></span><span>'+money(m.price*m.qty)+'</span></div>'}).join('')+
+    '<div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><b>Total</b><span class="sp"></span><b>'+money(total)+'</b></div></div>';
+    if(total>0){
+      h+=(e.payLink?'<p class="muted small">Step 1: pay '+money(total)+' on Paystack. Step 2: tell us the method and reference below.</p><p><a class="btn" target="_blank" rel="noopener" href="'+esc(e.payLink)+'">1. Open Paystack to pay</a></p>':'<p class="muted small">No money is taken on this site. Pay the organiser, then they confirm it. Your payment stays pending until then.</p>')+
+      '<form data-form="wiz3" class="form"><label class="full">Method<select name="method">'+(e.payLink?'<option>Paystack</option>':'')+'<option>Mobile Money</option><option>Visa / Mastercard</option><option>Cash</option></select></label><label class="full">'+(e.payLink?'Paystack reference from your receipt':'Your transaction reference (optional)')+'<input name="ref"></label><div class="full row"><button class="btn">'+(e.payLink?'2. I have paid, register me':'I have paid, register me')+'</button><button class="btn o" type="button" data-act="wizlater">Register, pay later</button>'+back+'</div></form>'}
+    else h+='<div class="row"><button class="btn" type="button" data-act="wizlater">Confirm registration</button>'+back+'</div>'}
+  return h}
 function addReg(e,name,phone,userId){
   var r={id:uid(),ev:e.id,user:userId||null,name:name,phone:phone||'',status:'registered',attended:false,at:Date.now(),ticket:'T-'+uid().toUpperCase().slice(0,6)};S.regs.push(r);return r}
 function findName(n){return n}
@@ -964,7 +1013,12 @@ document.addEventListener('click',function(ev0){
     if(e.status!=='published'||e.deadline<today())return toast('Registration is closed.');
     if(S.regs.some(function(r){return r.ev===id&&r.user===u.id&&r.status==='registered'}))return toast('You are already registered.');
     if(slots(e)<1)return toast('Sorry, this event is full.');
-    addReg(e,u.name,u.phone,u.id);note(e.organiser,u.name+' registered for '+e.name);note(u.id,'You are registered for '+e.name+(e.fee?'. Pay '+money(e.fee)+' by '+fdate(e.payDeadline)+'.':'.'));audit('register',e.name);save();toast('You are registered.');go('regs');draw();return}
+    ui.wiz={eid:id,i:0,name:u.name||'',phone:u.phone||'',cart:{}};ui.modal={t:'wiz'};return draw()}
+  if(a==='wizback'){if(ui.wiz&&ui.wiz.i>0){ui.wiz.i--;draw()}return}
+  if(a==='wizq'){var W0=ui.wiz;if(!W0)return;var k0=t.getAttribute('data-k'),dd=parseInt(t.getAttribute('data-d'));var q0=Math.max(0,Math.min(10,(W0.cart[k0]||0)+dd));if(q0)W0.cart[k0]=q0;else delete W0.cart[k0];draw();return}
+  if(a==='wizmerchnext'){ui.wiz.i++;draw();return}
+  if(a==='wizlater'){wizDone(null);return}
+  if(a==='rmmerch'){var em=ev(id),Lm=merchOf(em).slice();Lm.splice(parseInt(t.getAttribute('data-i')),1);em.merch=Lm;save();draw();return}
   if(a==='payopen'){ui.modal={t:'pay',id:id};return draw()}
   if(a==='ticket'){ui.modal={t:'ticket',id:id};return draw()}
   if(a==='receipt'){ui.modal={t:'receipt',id:id};return draw()}
@@ -995,7 +1049,7 @@ document.addEventListener('click',function(ev0){
     audit('planner budget saved',ne.name);save();toast('Draft event created with the estimated budget.');go('manage/'+ne.id+'/budget');return}
   if(a==='uorg'){var x3=userBy(id);x3.organiser=t.getAttribute('data-v');audit('organiser '+x3.organiser,x3.name);if(x3.organiser==='approved')note(x3.id,'You are now an approved organiser.');save();draw();return}
   if(a==='ustatus'){var x4=userBy(id);x4.status=x4.status==='active'?'suspended':'active';audit('user '+x4.status,x4.name);save();draw();return}
-  if(a==='csvpeople'){var e10=ev(id);fileSave('participants.csv',csv([['Name','Phone','Registered','Status','Paid','Balance','Attended']].concat(regsOf(id,true).map(function(r){return [r.name,r.phone,new Date(r.at).toISOString(),r.status,paidBy(r.id),Math.max(0,e10.fee-paidBy(r.id)),r.attended?'Yes':'No']}))));return}
+  if(a==='csvpeople'){var e10=ev(id);fileSave('participants.csv',csv([['Name','Phone','Registered','Status','Merch','Merch total','Paid','Balance','Attended']].concat(regsOf(id,true).map(function(r){return [r.name,r.phone,new Date(r.at).toISOString(),r.status,merchText(r),merchTotal(r),paidBy(r.id),Math.max(0,dueOf(e10,r)-paidBy(r.id)),r.attended?'Yes':'No']}))));return}
   if(a==='csvpay'){var ids=regsOf(id,true).map(function(r){return r.id});fileSave('payments.csv',csv([['Date','Participant','Type','Amount','Method','Reference','Status']].concat(S.pays.filter(function(p){return ids.indexOf(p.reg)>=0}).map(function(p){var r=S.regs.filter(function(x){return x.id===p.reg})[0];return [new Date(p.at).toISOString(),r?r.name:'',p.type,p.amt,p.method,p.ref,p.status]}))));return}
   if(a==='csvexp'){fileSave('expenses.csv',csv([['Item','Category','Budget','Actual','Date','Supplier','Person','Method','Approval']].concat(S.exps.filter(function(x){return x.ev===id}).map(function(x){return [x.desc,x.cat,x.budget,x.actual,x.date,x.supplier,x.person,x.method,x.approval]}))));return}
   if(a==='radd'){var ctx=t.getAttribute('data-ctx');var sel=document.getElementById('rsel-'+ctx);var rt=getRt(ctx);if(sel&&sel.value){rt.push(sel.value);save();draw()}return}
@@ -1008,7 +1062,7 @@ document.addEventListener('click',function(ev0){
   if(a==='pdfrep'){var e13=ev(id);fileSave((e13.name.replace(/[^A-Za-z0-9 ]/g,'')||'event')+' report.pdf',pdfDoc('Planora event report',eventReport(e13)),'application/pdf');return}
   if(a==='xlsrep'){var e14=ev(id),m14=money2(e14),rs14=regsOf(id,true);var ids14=rs14.map(function(r){return r.id});
     fileSave((e14.name.replace(/[^A-Za-z0-9 ]/g,'')||'event')+'.xls',xlsDoc([['Summary',[['Event',e14.name],['Date',e14.date],['Registered',m14.count],['Expected revenue',m14.expected],['Collected',m14.collected],['Outstanding',m14.outstanding],['Budget',m14.budget],['Actual spend',m14.actual],['Surplus',m14.surplus]]],
-     ['Participants',[['Name','Phone','Status','Paid','Balance','Attended']].concat(rs14.map(function(r){return [r.name,r.phone||'',r.status,paidBy(r.id),Math.max(0,e14.fee-paidBy(r.id)),r.attended?'Yes':'No']}))],
+     ['Participants',[['Name','Phone','Status','Merch','Merch total','Paid','Balance','Attended']].concat(rs14.map(function(r){return [r.name,r.phone||'',r.status,merchText(r),merchTotal(r),paidBy(r.id),Math.max(0,dueOf(e14,r)-paidBy(r.id)),r.attended?'Yes':'No']}))],
      ['Ledger',[['Date','Participant','Type','Amount','Method','Reference','Status']].concat(S.pays.filter(function(p){return ids14.indexOf(p.reg)>=0}).map(function(p){var r=S.regs.filter(function(q){return q.id===p.reg})[0];return [new Date(p.at).toISOString().slice(0,10),r?r.name:'',p.type||'payment',(p.type==='refund'?-1:1)*p.amt,p.method,p.ref,p.status]}))],
      ['Expenses',[['Item','Category','Budget','Actual','Approval']].concat(m14.exps.map(function(x){return [x.desc,x.cat,num(x.budget),num(x.actual),x.approval]}))]]),'application/vnd.ms-excel');return}
   if(a==='xlsall'){fileSave('events-report.xls',xlsDoc([['Events',[['Event','Date','Participants','Collected','Spent','Surplus']].concat(myEvents().map(function(e){var m=money2(e);return [e.name,e.date,m.count,m.collected,m.actual,m.surplus]}))]]),'application/vnd.ms-excel');return}
@@ -1063,7 +1117,7 @@ document.addEventListener('submit',function(e){
     var status=e.submitter&&e.submitter.value||'draft';
     if(id){var x=ev(id);if(o.cap<regsOf(id).length)return toast('Capacity cannot be lower than the '+regsOf(id).length+' people registered.');Object.assign(x,o);if(ui.ff){if(ui.ff.url)x.flyer=ui.ff.url;else if(ui.ff.remove)delete x.flyer}autoRoute(x);if(status==='published'&&x.status==='draft')x.status='published';audit('edit event',x.name);save();ui.prefill=null;toast('Saved.');go('manage/'+id);return}
     var n=Object.assign({id:uid(),status:status,organiser:u.id,team:[],code:uid()+uid(),sample:false,created:Date.now()},o);if(ui.ff&&ui.ff.url)n.flyer=ui.ff.url;autoRoute(n);S.events.push(n);audit('create event',n.name);save();ui.prefill=null;toast(status==='published'?'Event published.':'Draft saved.');go('manage/'+n.id);return}
-  if(f==='paystart'){var r=S.regs.filter(function(x){return x.id===id})[0],ee2=ev(r.ev);var bal=Math.max(0,ee2.fee-paidBy(r.id));var amt=num(d.amt);if(amt<=0||amt>bal+0.001)return toast('Enter an amount up to '+money(bal)+'.');
+  if(f==='paystart'){var r=S.regs.filter(function(x){return x.id===id})[0],ee2=ev(r.ev);var bal=Math.max(0,dueOf(ee2,r)-paidBy(r.id));var amt=num(d.amt);if(amt<=0||amt>bal+0.001)return toast('Enter an amount up to '+money(bal)+'.');
     S.pays.push({id:uid(),reg:r.id,ev:r.ev,type:'payment',amt:amt,method:d.method,ref:d.ref||('PEND-'+uid().toUpperCase().slice(0,6)),status:'pending',at:Date.now(),by:u.id,note:''});note(ee2.organiser,r.name+' started a payment of '+money(amt)+' ('+d.method+'). Confirm it when received.');audit('payment pending',money(amt));ui.modal=null;save();toast('Pending payment created. Pay the organiser, then they confirm it.');draw();return}
   if(f==='recpay'){var ee3=ev(id);var rg=S.regs.filter(function(x){return x.id===d.reg})[0];var am=num(d.amt);if(am<=0)return;
     S.pays.push({id:uid(),reg:rg.id,ev:id,type:'payment',amt:am,method:d.method,ref:d.ref||('MAN-'+uid().toUpperCase().slice(0,6)),status:'recorded',at:Date.now(),by:u.id,note:'manual'});if(rg.user)note(rg.user,'Your payment of '+money(am)+' for '+ee3.name+' was recorded.');audit('record payment',money(am));ui.modal=null;save();toast('Payment recorded.');draw();return}
@@ -1074,6 +1128,9 @@ document.addEventListener('submit',function(e){
   if(f==='invite'){var ee5=ev(id);var tu=S.users.filter(function(x){return x.email===String(d.email).trim().toLowerCase()})[0];if(!tu)return toast('No account with that email yet.');if(ee5.team.some(function(m){return m.user===tu.id}))return toast('Already on the team.');ee5.team.push({user:tu.id,email:tu.email,role:d.role});note(tu.id,'You were added to the team for '+ee5.name+' as '+d.role+'.');audit('invite',tu.name);ui.modal=null;save();draw();return}
   if(f==='addpart'){var ee6=ev(id);if(slots(ee6)<1)return toast('Event is full.');addReg(ee6,d.name.trim(),d.phone,null);ui.modal=null;save();draw();return}
   if(f==='bulk'){var ee7=ev(id);var added=0,skip=0;String(d.list).split('\n').forEach(function(line){line=line.trim();if(!line)return;var p=line.split(',');var nm=p[0].trim();if(!nm)return;if(slots(ee7)<1||regsOf(id).some(function(r){return r.name.toLowerCase()===nm.toLowerCase()})){skip++;return}addReg(ee7,nm,(p[1]||'').trim(),null);added++});ui.modal=null;save();toast(added+' added'+(skip?', '+skip+' skipped (full or duplicate)':'')+'.');draw();return}
+  if(f==='wiz1'){var W1=ui.wiz;if(!W1)return;W1.name=String(d.name||'').trim();W1.phone=String(d.phone||'').trim();if(!W1.name)return toast('Please enter your name.');if(W1.phone.replace(/\D/g,'').length<9)return toast('Please enter a phone number we can reach you on.');W1.i++;draw();return}
+  if(f==='wiz3'){wizDone({method:d.method,ref:String(d.ref||'').trim()});return}
+  if(f==='merch'){var e15=ev(id),nm15=String(d.name||'').trim(),pr15=num(d.price);if(!nm15||!(pr15>0))return toast('Enter the item name and a price above zero.');var L15=merchOf(e15).slice();if(L15.length>=12)return toast('You can add up to 12 merch items.');L15.push({id:uid(),name:nm15,price:pr15,sizes:String(d.sizes||'').split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,10)});e15.merch=L15;audit('merch added',nm15);save();draw();return}
   if(f==='gate'||f==='ttype'){var e13=ev(id),nm=String(d.name||'').trim();if(!nm)return;var k13=f==='gate'?'gates':'types',L13=(k13==='gates'?gatesOf(e13):typesOf(e13)).slice();if(L13.indexOf(nm)<0)L13.push(nm);e13[k13]=L13;save();draw();return}
   if(f==='checkin'){ui.checkMsg=checkCode(id,d.code).m;draw();return}
   if(f==='adddest'){var fl=e.target.querySelector('input[type=file]').files[0];if(!fl)return toast('Choose a picture first.');var nm2=d.name.trim();S.dests=S.dests||{over:{},custom:[]};if(destList().some(function(x){return x.name.toLowerCase()===nm2.toLowerCase()}))return toast('That destination already exists.');
