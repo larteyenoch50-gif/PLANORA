@@ -3,7 +3,7 @@
 <title>Planora</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Bebas+Neue&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Bebas+Neue&family=Instrument+Serif:ital@0;1&display=swap">
 <style>
 :root{--bg:#0b0d12;--panel:#12151c;--panel2:#181c26;--line:#252b3a;--fg:#e9ecf2;--mute:#a1abbd;--accent:#d9b46a;--onaccent:#1b1405;--good:#3ddc97;--blue:#6aaeff;--warn:#ffb84d;--bad:#ff7b7b;color-scheme:dark}
 *{box-sizing:border-box}
@@ -107,6 +107,36 @@ th{color:var(--mute);font-size:12px;letter-spacing:.06em;text-transform:uppercas
 .wtiers{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel2);display:grid;gap:6px;margin:0 0 6px}
 .wqty{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.wqty button{border:0;background:var(--panel2);color:var(--fg);width:34px;height:36px;font-size:18px;cursor:pointer}.wqty b{min-width:34px;text-align:center}
 @media(max-width:760px){.wdet{grid-template-columns:1fr;padding:16px}.mban .mbi{display:none}.msearch{width:120px}.mtop{flex-wrap:wrap}}
+.sx{text-align:center;padding:36px 0 6px}
+.sx h1{font:800 clamp(32px,5.1vw,66px)/1.08 Inter,system-ui,sans-serif;letter-spacing:-.035em;margin:0 auto 16px;max-width:17em;color:var(--fg)}
+.sx h1 em{font-family:'Instrument Serif','Playfair Display',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;font-size:1.06em}
+.sx .lp{max-width:40em;margin:0 auto 24px;color:var(--mute);font-size:clamp(15px,1.6vw,19px);line-height:1.55}
+.sxrow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.sxb{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--onaccent);border:1px solid var(--accent);border-radius:999px;padding:13px 26px;font:700 15px Inter,sans-serif;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.sxb.o{background:transparent;color:var(--fg);border-color:var(--line)}
+.sxb:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(120,60,10,.25)}
+.sx .lpays{display:flex;gap:10px;flex-wrap:wrap}.sx .lnote{max-width:none;text-align:center}
+.pol{display:flex;overflow-x:auto;padding:30px 16px 34px;margin:10px -16px 0;scrollbar-width:none}.pol::-webkit-scrollbar{display:none}
+.pol>.pc:first-child{margin-left:auto}.pol>.pc:last-child{margin-right:auto}
+.pc{flex:none;width:250px;background:#fff;border-radius:10px;padding:10px 10px 12px;box-shadow:0 14px 34px rgba(70,45,10,.2);margin:0 -7px;transform:rotate(var(--r));color:#1d1a16;text-decoration:none;text-align:left;transition:transform .25s}
+.pc:hover{transform:rotate(0) translateY(-8px);z-index:3}
+.pc .pi{aspect-ratio:4/3;border-radius:6px;background-size:cover;background-position:center;position:relative}
+.pc .pb{position:absolute;top:8px;left:8px;background:#d9561f;color:#fff;border-radius:999px;padding:3px 10px;font:600 11px Inter,sans-serif}
+.pc h4{margin:10px 2px 6px;font:700 15px/1.2 Inter,sans-serif;color:#1d1a16}
+.pc .pm{display:flex;align-items:center;gap:8px;font-size:12px;color:#6b6257;flex-wrap:wrap}
+.pc .pp{background:#f1ebdf;border-radius:6px;padding:2px 8px;font-weight:700;color:#1d1a16}
+.pc .pav{margin-left:auto;display:inline-flex;align-items:center}.pc .pav i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;margin-left:-6px}.pc .pav small{margin-left:4px;font-size:11px}
+.sxh{font:700 clamp(20px,2.4vw,26px)/1.2 Inter,sans-serif;letter-spacing:-.02em}
+.sxl{color:var(--accent);font-weight:600;text-decoration:none}
+.lsign{font-weight:600;color:var(--fg);text-decoration:none;padding:8px 12px}
+.hostbtn{background:var(--accent);color:var(--onaccent);border-radius:999px;padding:8px 16px;font:700 13px Inter,sans-serif;text-decoration:none;white-space:nowrap}
+.sun.studio .side,.sun.studio .topbar{--fg:#1d1a16;--mute:#6b6257}
+.sun.studio .brand,.sun.studio .lbrand,.sun.studio .modes .mode.on{color:#1d1a16}
+.sun.studio .nav .gi a:hover{color:#1d1a16}
+.sun.studio .main{background:var(--bg);border-radius:0;margin:0}
+.sun.studio.lk-header .main,.sun.studio.lk-dock .main{margin:0 auto 12px}
+.sun.studio .topbar{border-bottom:1px solid var(--line)}
+@media(max-width:620px){.lhead .lookbtn{display:none}.lhead{gap:2px}.lhead .lbrand{font-size:18px;gap:6px;min-width:0}.lhead .lbrand svg{width:26px;height:26px}.lhead .sp{min-width:0}.lhead .lbtn{white-space:nowrap;padding:8px 12px;font-size:12px}.lsign{white-space:nowrap;padding:8px 6px}.hostbtn{padding:7px 12px;font-size:12px}.pc{width:220px}.sx{padding-top:28px}}
 .wadd{width:100%;justify-content:center;margin-top:10px;white-space:nowrap}
 @media(max-width:760px){.wiz{grid-template-columns:1fr}.wizside{display:none}.wizmain{padding:20px 16px 0}.wbar{margin:18px -16px 0;padding:12px 16px}.wiztitle{font-size:20px;margin-right:44px}.wiztitle svg{width:32px;height:32px}.stp>span{display:none}.stp.on>span{display:inline}.mgrid.mwiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
@@ -330,7 +360,7 @@ if(S.settings&&S.settings.appName==='Eventra'){S.settings.appName='Planora'}
 
 (function(){
  if(!S.fresh2){S.fresh2=1;S.users=[];S.events=[];S.regs=[];S.pays=[];S.refunds=[];S.exps=[];S.tasks=[];S.notes=[];S.audit=[];S.places=[];S.dests=[];S.session=null}
- if(!S.theme)S.theme='gold';if(!S.studioApplied){S.studioApplied=1;S.theme='studio'}if(!S.modeApplied){S.modeApplied=1;S.mode=S.theme==='studio'?'light':'dark'}save()})();
+ if(!S.theme)S.theme='gold';if(!S.studioApplied){S.studioApplied=1;S.theme='studio'}if(!S.modeApplied){S.modeApplied=1;S.mode=S.theme==='studio'?'light':'dark'}if(!S.sunApplied){S.sunApplied=1;S.theme='sun';S.mode='light'}save()})();
 var ui={nav:{},modal:null,toast:'',f:{q:'',cat:'',loc:'',max:'',from:''},ai:null,codeMsg:''};
 
 var THEMES=[
@@ -340,6 +370,7 @@ var THEMES=[
  {id:'emerald',la:'#0f9d6b',lo:'#ffffff',n:'Emerald',bg:'#06120d',panel:'#0c1c15',panel2:'#11261d',line:'#1d3d2f',accent:'#3fd49a',on:'#04251a',L:{bg:'#eef8f3',panel:'#ffffff',panel2:'#e0f1e8',line:'#cde6d9'}},
  {id:'sunset',la:'#d9650f',lo:'#ffffff',n:'Sunset Orange',bg:'#140c08',panel:'#1e1410',panel2:'#291b15',line:'#3d2819',accent:'#ff9a4d',on:'#2a1203',L:{bg:'#fbf3ec',panel:'#ffffff',panel2:'#f6e7da',line:'#ecd6c2'}},
  {id:'studio',la:'#8e44ff',lo:'#ffffff',n:'Violet Studio',bg:'#1d0a45',panel:'#2a1060',panel2:'#3a1a7a',line:'#4b2c96',accent:'#a66bff',on:'#ffffff',L:{bg:'#ffffff',panel:'#ffffff',panel2:'#f4effd',line:'#e4dbf6'}},
+ {id:'sun',la:'#d9561f',lo:'#ffffff',n:'Sunrise Orange',bg:'#17110c',panel:'#211812',panel2:'#2b2018',line:'#3e2e21',accent:'#f07a3a',on:'#2a1203',L:{bg:'#fbf6ec',panel:'#ffffff',panel2:'#f4ecdd',line:'#e8dcc6'}},
  {id:'slate',la:'#2f6fd6',lo:'#ffffff',n:'Slate Blue',bg:'#0a0f1a',panel:'#111827',panel2:'#18212f',line:'#26324a',accent:'#6aaeff',on:'#051a33',L:{bg:'#f1f4fa',panel:'#ffffff',panel2:'#e7ecf6',line:'#d5dcec'}}
 ];
 function isLight(){return S.mode==='light'}
@@ -348,7 +379,7 @@ function applyTheme(){var t=THEMES.filter(function(x){return x.id===S.theme})[0]
   set('--bg',p.bg);set('--panel',p.panel);set('--panel2',p.panel2);set('--line',p.line);
   set('--accent',lt?t.la:t.accent);set('--onaccent',lt?t.lo:t.on);
   set('--fg',lt?'#141824':'#e9ecf2');set('--mute',lt?'#5d667b':'#a1abbd');set('--blue',lt?'#1f5fbf':'#6aaeff');set('--good',lt?'#0f9d6b':'#3ddc97');set('--warn',lt?'#b86e00':'#ffb84d');set('--bad',lt?'#d1363a':'#ff7b7b');
-  set('--cbg',t.bg);set('--cpanel',t.panel);set('--cpanel2',t.panel2);set('--cline',t.line);set('--cacc',t.accent);set('--con',t.on);set('--la',t.la);set('--g1',t.id==='studio'?'#c24bd4':'color-mix(in srgb,'+t.la+' 70%,#ffffff)');r.colorScheme=lt?'light':'dark';document.body.style.background=p.bg}
+  var cp=(t.id==='sun'&&lt)?p:t;set('--cbg',cp.bg);set('--cpanel',cp.panel);set('--cpanel2',cp.panel2);set('--cline',cp.line);set('--cacc',(t.id==='sun'&&lt)?t.la:t.accent);set('--con',(t.id==='sun'&&lt)?t.lo:t.on);set('--la',t.la);set('--g1',t.id==='studio'?'#c24bd4':'color-mix(in srgb,'+t.la+' 70%,#ffffff)');r.colorScheme=lt?'light':'dark';document.body.style.background=p.bg}
 function save(){try{var P=S;if(CLOUD){P=Object.assign({},S);['users','events','regs','pays','refunds','exps','tasks','notes','audit','places'].forEach(function(k){delete P[k]});P.session=null}localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(CLOUD)cloudSync()}
 function audit(a,d){S.audit.unshift({id:uid(),at:Date.now(),by:S.session,act:a,d:d||''});S.audit=S.audit.slice(0,200)}
 function note(userId,text){S.notes.unshift({id:uid(),user:userId,text:text,at:Date.now(),read:false})}
@@ -498,13 +529,22 @@ function flyers(org){
 function flyBox(){
   var e=ev(ui.fly);if(!e)return '';var has=!!e.flyer;
   return '<div class="modal" data-act="flyclose"><div class="lbx" data-act="noop"><div class="lbimg fly" style="background-image:url('+(has?e.flyer:esc(e.cover||PHOTOS[0]))+')">'+(has?'':'<span class="fb"><b class="bn">'+esc(e.name)+'</b><span>'+fdate(e.date)+'</span><span>'+(e.fee?money(e.fee):'Free')+'</span></span>')+'</div><div class="row" style="margin-top:12px"><a class="btn" href="#/event/'+e.id+(e.vis==='private'?'/'+e.code:'')+'" data-act="flyclose">View event</a><a class="btn o" target="_blank" rel="noopener" href="'+waLink(e)+'">WhatsApp</a>'+(has?'<button class="btn o" data-act="flydl" data-id="'+e.id+'">Download flyer</button>':'')+'<button class="btn o" data-act="flyclose">Close</button></div></div></div>'}
+function polaroids(){
+  var t=today(),org=canOrganise();
+  var pub=S.events.filter(function(e){return e.status==='published'&&e.vis==='public'&&e.date>=t}).sort(function(a,b){return a.date<b.date?-1:1}).slice(0,4);
+  var rot=['-3deg','2deg','-1.5deg','2.5deg'];
+  if(pub.length)return {sample:false,html:pub.map(function(e,i){var c=cnt(e),sl=slots(e),mine=org&&canManage(e),col=mine?money2(e).collected:0;
+    var badge=sl<=0?'Sold out':sl<=15?sl+' spots left':mine&&col>0?short(col)+' collected \u00b7 '+c+' going':c?c+' going':'Open now';
+    return '<a class="pc" style="--r:'+rot[i%4]+'" href="#/event/'+e.id+'/'+e.code+'"><div class="pi" style="'+bgOf(e)+'"><span class="pb">'+esc(badge)+'</span></div><h4>'+esc(e.name)+'</h4><div class="pm"><span>'+fdate(e.date)+'</span><span class="pp">'+(e.fee?money(e.fee):'Free')+'</span><span class="pav">'+(c?'<i style="background:#e9825a"></i><i style="background:#6aa0d8"></i><i style="background:#8cc084"></i>':'')+(c?'<small>+'+c+'</small>':'')+'</span></div></a>'}).join('')};
+  var X=[['Wli Waterfall Day Hike & Picnic','Sat, 14 Feb','\u20b5250','28 going','img/wli.jpg'],['Ada Estuary Weekend Campfire','Sat, 21 Feb','\u20b5450','14 spots left','img/monkeys.jpg'],['Accra Sunset Rooftop Social','Fri, 27 Feb','\u20b5180','Sold out','img/afadjato.jpg'],['Aburi Sunrise & Forest Camp','Sat, 7 Mar','\u20b5480','Paid via MoMo','img/wli.jpg']];
+  return {sample:true,html:X.map(function(x,i){return '<a class="pc" style="--r:'+rot[i]+'" href="#/'+(org?'new':'signin')+'"><div class="pi" style="background-image:url('+x[4]+')"><span class="pb">'+esc(x[3])+'</span></div><h4>'+esc(x[0])+'</h4><div class="pm"><span>'+x[1]+'</span><span class="pp">'+x[2]+'</span></div></a>'}).join('')}}
 function landingHero(u,A,toRes){
-  var pub=S.events.filter(function(e){return e.status==='published'&&e.vis==='public'});var rsv=pub.reduce(function(a,e){return a+cnt(e)},0);var org=canOrganise();
-  var av=['A','K','E','M'].map(function(c,i){return '<i style="background:'+['#f0a','#59f','#fb4','#4c9'][i]+'">'+c+'</i>'}).join('');
+  var org=canOrganise();
   var pay=function(ic,t){return '<span class="lpay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ic+'</svg>'+t+'</span>'};
-  return '<section class="lhero'+A+'"><div class="lcopy"><h1 class="lh1"><span class="rl" style="--d:.05s">Host</span><span class="rl" style="--d:.18s">Your next <span class="grad">adventure</span></span><span class="rl" style="--d:.31s">In style</span></h1><p class="lp">The easy way to plan trips, parties and gatherings in Ghana. Register people, track every payment and keep your budget honest, all in one place.</p><div class="row"><a class="lcta" href="#'+(!u?'/signin':org?'/new':'/discover')+'">'+(u&&!org?'Find an event':'Create your own')+'</a>'+(toRes?'<a class="lcta2" href="#/discover" data-act="toresults">Browse events</a>':'<a class="lcta2" href="#/discover">Browse events</a>')+'</div><div class="lpays">'+pay('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>','Mobile Money')+pay('<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>','Bank transfer')+pay('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>','Card')+'</div><p class="small muted lnote">Payments are recorded in a clean ledger. Online checkout needs a payment provider to be connected.</p></div>'+
-   '<div class="lvis" aria-hidden="true"><div class="lshape"></div><div class="lphoto" style="background-image:url(img/afadjato.jpg)"></div><div class="lmini"><div class="lmimg" style="background-image:url(img/wli.jpg)"></div><b></b><b></b><b style="width:40%"></b></div><div class="lrsvp"><span>'+(rsv?'<b class="cnt" data-to="'+rsv+'">'+rsv+'</b> people registered':'Be the first to register')+'</span><span class="av">'+av+'</span></div></div></section>'}
-function homeHead(A){return '<header class="lhead'+A+'"><a class="lbrand" href="#/dash">'+BRAND+'<span>'+esc(S.settings.appName)+'</span></a><nav class="lnav"><a href="#/dash">Home</a><a href="#/discover">Explore</a><a href="#/signin">Create events</a></nav><span class="sp"></span><button class="lookbtn" data-act="colormode" title="Switch light or dark mode">'+(isLight()?'\u263e Dark':'\u2600 Light')+'</button><a class="lbtn" href="#/signin">Sign in</a></header>'}
+  var pol=toRes?null:polaroids();
+  return '<section class="sx'+A+'"><h1>Host your next <em>adventure</em> in style</h1><p class="lp">The easy way to plan trips, parties and gatherings in Ghana. Register people, track every payment and keep your budget honest, all in one place.</p><div class="sxrow"><a class="sxb" href="#'+(!u?'/signin':org?'/new':'/discover')+'">'+(u&&!org?'Find an event':'Create your own')+' \u2192</a>'+(toRes?'<a class="sxb o" href="#/discover" data-act="toresults">Browse events</a>':'<a class="sxb o" href="#/discover">Browse events</a>')+'</div><div class="lpays" style="justify-content:center">'+pay('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>','Mobile Money')+pay('<path d="M3 10 12 4l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>','Bank transfer')+pay('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>','Card')+'</div><p class="small muted lnote" style="margin:12px 0 0">Payments recorded in a clean ledger \u00b7 Connected with local payment providers</p>'+
+  (pol?'<div class="pol">'+pol.html+'</div>'+(pol.sample?'<p class="small muted" style="margin:0 0 6px">Examples of how your events will look. Yours show here once you publish.</p>':''):'')+'</section>'}
+function homeHead(A){return '<header class="lhead'+A+'"><a class="lbrand" href="#/dash">'+BRAND+'<span>'+esc(S.settings.appName)+'</span></a><nav class="lnav"><a href="#/dash">Home</a><a href="#/discover">Explore</a><a href="#/signin">Create events</a></nav><span class="sp"></span><button class="lookbtn" data-act="colormode" title="Switch light or dark mode">'+(isLight()?'\u263e Dark':'\u2600 Light')+'</button><a class="lsign" href="#/signin">Sign in</a><a class="lbtn" href="#/signin">+ Host an Event</a></header>'}
 function vDiscover(){
   var f=ui.f,u=me();
   var cats='<option value="">All categories</option>'+CATS.map(function(c){return '<option '+(f.cat===c?'selected':'')+'>'+esc(c)+'</option>'}).join('');
@@ -612,7 +652,7 @@ function vDash(){
   var DL=destList();var dest='<div class="top"><h2 class="bn" style="font-size:clamp(36px,5vw,56px)">Popular destinations</h2>'+(org?'<a href="#/places">Plan a route \u2192</a>':'')+'</div><div class="mosaic">'+DL.map(function(d,i){return '<div class="tile t'+(i<1?0:'x')+'" role="button" tabindex="0" data-act="dest" data-id="'+esc(d.name)+'" style="background-image:url('+esc(d.img)+')"><span class="ctl">'+(!org?'':'<label class="chipbtn" data-act="noop" title="Change photo">Photo<input type="file" accept="image/*" class="destfile" data-name="'+esc(d.name)+'" hidden></label>'+(d.custom?'<button class="chipbtn" data-act="destdel" data-id="'+esc(d.name)+'">Remove</button>':(d.over?'<button class="chipbtn" data-act="destreset" data-id="'+esc(d.name)+'">Reset</button>':'')))+'</span><span class="tt"><b class="bn">'+esc(d.name)+'</b><span class="small">'+esc(d.desc)+'</span></span></div>'}).join('')+'</div>'+
     (!org?'':'<form class="card row" data-form="adddest"><b class="small">Add a destination</b><input name="name" placeholder="Place name" required style="max-width:220px"><input name="desc" placeholder="Short line (optional)" style="max-width:260px"><input type="file" name="img" accept="image/*" required style="max-width:260px"><button class="btn s">Add</button></form>');
   var up=next.slice(0,3);
-  var coming='<div class="top"><h2 class="bn" style="font-size:clamp(36px,5vw,56px)">Coming up</h2><a href="#/'+(org?'events':'discover')+'">View all events \u2192</a></div>'+(up.length?'<div class="grid w ups">'+up.map(function(e){var can=org&&canManage(e),has=!!e.flyer;var ctl=can?'<span class="ctl"><label class="chipbtn" data-act="noop">'+(has?'Replace flyer':'Upload flyer')+'<input type="file" class="flyfile" data-id="'+e.id+'" accept="image/*" hidden></label>'+(has?'<button class="chipbtn" data-act="flydel" data-id="'+e.id+'">Remove</button>':'')+'</span>':'';return '<div class="up'+(has?' hasfly':'')+'"><div class="ov-bg" style="'+bgOf(e)+'"></div><a class="stretch" aria-label="'+esc(e.name)+'" href="#/'+(org?'manage/'+e.id:'event/'+e.id+'/'+e.code)+'"></a>'+ctl+'<h3>'+esc(e.name)+' \u2014</h3><div class="small" style="margin-top:4px;opacity:.9">'+fdate(e.date)+' \u00b7 '+esc(e.start)+'</div></div>'}).join('')+'</div>':'<div class="card empty">No upcoming events. <a href="#/new">Create one</a>.</div>');
+  var coming='<div class="top"><h2 class="sxh">Trending gatherings across Ghana</h2><a class="sxl" href="#/'+(org?'events':'discover')+'">View all \u2192</a></div>'+(up.length?'<div class="grid w ups">'+up.map(function(e){var can=org&&canManage(e),has=!!e.flyer;var ctl=can?'<span class="ctl"><label class="chipbtn" data-act="noop">'+(has?'Replace flyer':'Upload flyer')+'<input type="file" class="flyfile" data-id="'+e.id+'" accept="image/*" hidden></label>'+(has?'<button class="chipbtn" data-act="flydel" data-id="'+e.id+'">Remove</button>':'')+'</span>':'';return '<div class="up'+(has?' hasfly':'')+'"><div class="ov-bg" style="'+bgOf(e)+'"></div><a class="stretch" aria-label="'+esc(e.name)+'" href="#/'+(org?'manage/'+e.id:'event/'+e.id+'/'+e.code)+'"></a>'+ctl+'<h3>'+esc(e.name)+' \u2014</h3><div class="small" style="margin-top:4px;opacity:.9">'+fdate(e.date)+' \u00b7 '+esc(e.start)+'</div></div>'}).join('')+'</div>':'<div class="card empty">No upcoming events. <a href="#/new">Create one</a>.</div>');
   return '<div class="wrap'+(u0?'':' lwrap')+'">'+(u0?'<div class="top"><div class="picker"><b style="font-size:13px;letter-spacing:.12em;text-transform:uppercase" class="muted">Overview</b></div>'+picker()+'</div>':'')+hero+coming+story+'</div>'}
 function vEvents(){var L=myEvents();return '<div class="wrap"><div class="top"><h1>My events</h1><a class="btn" href="#/new">+ Create event</a></div>'+(L.length?'<div class="grid w">'+L.map(function(e){return evCard(e,'manage')}).join('')+'</div>':'<div class="card empty">You have no events.</div>')+'</div>'}
 
@@ -996,9 +1036,9 @@ function draw(){
   }
   var side='<aside class="side"><div class="brand'+'">'+BRAND+'<span>'+esc(S.settings.appName)+'</span></div><div class="small muted tag" style="padding:0 10px 10px">Plan Better. Experience More.</div><nav class="nav" aria-label="Main">'+nav(r,u)+'</nav></aside>';
   var focus=document.activeElement&&document.activeElement.id;
-  vidLoad();var LK={rail:'Icon rail',header:'Top menu',dock:'Floating dock',side:'Side menu'};root.className='lk-'+(S.look||'rail')+(((!me()&&(r.p==='dash'||r.p==='discover')))?'':' studio')+(isLight()?' light':'')+((!me()&&(r.p==='dash'||r.p==='discover'))?' landing':'');
+  vidLoad();var LK={rail:'Icon rail',header:'Top menu',dock:'Floating dock',side:'Side menu'};root.className='lk-'+(S.look||'rail')+(S.theme==='sun'?' sun':'')+(((!me()&&(r.p==='dash'||r.p==='discover')))?'':' studio')+(isLight()?' light':'')+((!me()&&(r.p==='dash'||r.p==='discover'))?' landing':'');
   document.documentElement.style.background=/ studio/.test(root.className)?'var(--cbg)':'var(--bg)';
-  root.innerHTML=BRANDDEFS+'<div class="app">'+side+'<div class="col">'+('<div class="topbar">'+(me()?(ui.modesHtml||''):'<span></span>')+'<button class="lookbtn" data-act="colormode" title="Switch light or dark mode">'+(isLight()?'\u263e Dark':'\u2600 Light')+'</button><button class="lookbtn" data-act="look" title="Try another layout">Look<span class=\"lkn\">: '+LK[S.look||'rail']+'</span> \u25b8</button></div>')+'<main class="main">'+gbar()+body+'</main></div></div>'+modal()+flyBox()+'<button class="lookfab" data-act="look" aria-label="Change layout">\u25a6 Change look</button>'+(ui.toast?'<div class="toast" role="status">'+esc(ui.toast)+'</div>':'');
+  root.innerHTML=BRANDDEFS+'<div class="app">'+side+'<div class="col">'+('<div class="topbar">'+(me()?(ui.modesHtml||''):'<span></span>')+'<button class="lookbtn" data-act="colormode" title="Switch light or dark mode">'+(isLight()?'\u263e Dark':'\u2600 Light')+'</button>'+(me()?'<a class="hostbtn" href="#/'+(canOrganise()?'new':'apply')+'">+ Host an Event</a>':'')+'<button class="lookbtn" data-act="look" title="Try another layout">Look<span class=\"lkn\">: '+LK[S.look||'rail']+'</span> \u25b8</button></div>')+'<main class="main">'+gbar()+body+'</main></div></div>'+modal()+flyBox()+'<button class="lookfab" data-act="look" aria-label="Change layout">\u25a6 Change look</button>'+(ui.toast?'<div class="toast" role="status">'+esc(ui.toast)+'</div>':'');
   if(r.p==='discover'){var rs=document.getElementById('results');if(rs)rs.innerHTML=results();
     if(!ui.counted&&window.matchMedia&&!matchMedia('(prefers-reduced-motion:reduce)').matches){var cn=document.querySelector('.cnt');if(cn){ui.counted=true;var to=+cn.getAttribute('data-to'),t0=performance.now();var stp=function(t){var k=Math.min(1,(t-t0-1100)/900);if(k<0){requestAnimationFrame(stp);return}cn.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(stp)};cn.textContent='0';requestAnimationFrame(stp)}}}
   if(ui.modal&&ui.modal.t==='ticket'){var q=document.getElementById('qr');var rg=S.regs.filter(function(x){return x.id===ui.modal.id})[0];if(q&&rg){if(window.QRCode){new QRCode(q,{text:rg.ticket+'|'+rg.ev,width:176,height:176})}else q.innerHTML='<b style="color:#000;font-size:20px">'+esc(rg.ticket)+'</b>'}}
