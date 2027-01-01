@@ -60,6 +60,26 @@ th{color:var(--mute);font-size:12px;letter-spacing:.06em;text-transform:uppercas
 .note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--panel2);border-radius:0 10px 10px 0;font-size:13px}
 .empty{text-align:center;color:var(--mute);padding:36px 12px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.wizshop{}
+.modal>div:has(.wizshop){width:min(100%,780px)}
+.mchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.mchips::-webkit-scrollbar{display:none}
+.mchip{flex:none;border:1px solid var(--line);background:var(--panel2);color:var(--mute);border-radius:999px;padding:7px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.mchip i{font-style:normal;font-size:12px;opacity:.7;margin-left:6px}
+.mchip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mcard{min-width:0}
+.mimg{position:relative;aspect-ratio:4/5;border-radius:16px;background:var(--panel2) center/cover no-repeat;overflow:hidden;display:flex;align-items:flex-end}
+.mimg .mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:800;color:var(--mute);opacity:.5}
+.mprice{position:relative;margin:0 0 10px 10px;background:#fff;color:#111;border-radius:999px;padding:5px 12px;font-weight:800;font-size:14px}
+.mname{font-weight:700;margin:8px 2px 6px;line-height:1.25}
+.mrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 2px}
+.cdot{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer;flex:none}
+.cdot.on{outline:2px solid var(--accent);outline-offset:2px}
+.szc{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:8px;padding:3px 9px;font:inherit;font-size:13px;cursor:pointer;min-height:28px}
+.szc.on{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.mbulk{display:inline-block;background:rgba(61,220,151,.14);color:var(--good);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;margin:4px 2px}
+.mthumb{width:44px;height:54px;border-radius:8px;background:var(--panel2) center/cover no-repeat;flex:none}
 .modal>div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(100%,520px);max-height:90vh;overflow:auto}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:90vw}
 .hero{padding:28px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
@@ -293,7 +313,7 @@ var canManage=function(e){var u=me();return !!(u&&(u.admin||e.organiser===u.id))
 var canAssist=function(e){var u=me();return canManage(e)||!!teamRole(e,u)};
 var merchOf=function(e){return Array.isArray(e.merch)?e.merch:[]};
 var merchTotal=function(r){return (r.merch||[]).reduce(function(a,m){return a+m.price*m.qty},0)};
-var merchText=function(r){return (r.merch||[]).map(function(m){return m.qty+' x '+m.name+(m.size?' ('+m.size+')':'')}).join(', ')};
+var merchText=function(r){return (r.merch||[]).map(function(m){var v=[m.size,m.color].filter(Boolean).join(', ');return m.qty+' x '+m.name+(v?' ('+v+')':'')}).join(', ')};
 var dueOf=function(e,r){return (e.fee||0)+merchTotal(r)};
 var regsOf=function(eid,all){return S.regs.filter(function(r){return r.ev===eid&&(all||r.status==='registered')})};
 var paidBy=function(reg){return S.pays.filter(function(p){return p.reg===reg&&p.status==='recorded'}).reduce(function(a,p){return a+(p.type==='refund'?-p.amt:p.amt)},0)};
@@ -478,7 +498,7 @@ function vEvent(id,code){
   (e.flyer?'<h3>Flyer</h3><img src="'+e.flyer+'" alt="Event flyer" style="max-width:360px;border-radius:12px;display:block">':'')+
   (e.route&&e.route.length>1?'<h3>Route</h3>'+routeUI(e.route,e.id,false):(e.stops&&e.stops.length>1?'<h3>Stops</h3><ol class="muted" style="margin:6px 0 0 20px">'+e.stops.map(function(p){return '<li>'+esc(p)+'</li>'}).join('')+'</ol>':''))+
   (e.gallery?'<h3>Photos</h3><div class="gal">'+e.gallery.split('\n').map(function(g){return '<a href="'+esc(g)+'" target="_blank" rel="noopener"><img src="'+esc(g)+'" alt="Event photo" loading="lazy"></a>'}).join('')+'</div>':'')+
-  (merchOf(e).length?'<h3>Merch you can add</h3><ul class="muted" style="margin:6px 0 0 20px">'+merchOf(e).map(function(m){return '<li>'+esc(m.name)+' \u00b7 '+money(m.price)+(m.sizes&&m.sizes.length?' <span class="small">(sizes '+esc(m.sizes.join(', '))+')</span>':'')+'</li>'}).join('')+'</ul><p class="small muted">You choose merch while registering. It is added to your total.</p>':'')+
+  (merchOf(e).length?'<h3>Merch you can add</h3><div class="mgrid" style="margin-top:8px">'+merchOf(e).map(function(m){return '<div class="mcard"><div class="mimg" style="'+(m.img?'background-image:url('+m.img+')':'')+'">'+(m.img?'':'<span class="mini">'+esc(m.name.charAt(0).toUpperCase())+'</span>')+'<span class="mprice">'+money(m.price)+'</span></div><div class="mname">'+esc(m.name)+'</div>'+(m.bulkQty?'<span class="mbulk">'+m.bulkQty+'+ for '+money(m.bulkPrice)+' each</span>':'')+'</div>'}).join('')+'</div><p class="small muted">You choose merch while registering. It is added to your total.</p>':'')+
   (e.req?'<h3>What to bring</h3><p class="muted" style="white-space:pre-wrap">'+esc(e.req)+'</p>':'')+
   '<h3>Organiser</h3><p class="muted">'+esc(org?org.name:'Organiser')+'</p><h3>Cancellations</h3><p class="muted">'+esc(e.refundPolicy)+'</p><div class="row" style="margin-top:16px">'+act+'<a class="btn o" target="_blank" rel="noopener" href="'+waLink(e)+'">Share on WhatsApp</a><button class="btn o" data-act="sharecard" data-id="'+e.id+'">Save share image</button></div></div></div>'}
 
@@ -589,8 +609,8 @@ function merchCard(e){
   var L=merchOf(e),regs=regsOf(e.id);
   var tally=function(m){var by={},tot=0;regs.forEach(function(r){(r.merch||[]).forEach(function(x){if(x.id===m.id){tot+=x.qty;var k=x.size||'any';by[k]=(by[k]||0)+x.qty}})});return {tot:tot,by:by}};
   return '<div class="card"><h3>Merch for guests</h3><p class="small muted">Guests pick merch while registering and it is added to what they pay. Leave empty if you have none.</p>'+
-  (L.length?'<div style="margin-top:8px">'+L.map(function(m,i){var t=tally(m);var det=Object.keys(t.by).map(function(k){return k+' \u00d7'+t.by[k]}).join(', ');return '<div class="row" style="margin-top:8px"><span><b>'+esc(m.name)+'</b> \u00b7 '+money(m.price)+(m.sizes&&m.sizes.length?' <span class="small muted">('+esc(m.sizes.join(', '))+')</span>':'')+'<br><span class="small muted">Ordered: '+t.tot+(det&&t.tot?' ('+esc(det)+')':'')+'</span></span><span class="sp"></span><button class="btn s d" data-act="rmmerch" data-id="'+e.id+'" data-i="'+i+'">Remove</button></div>'}).join('')+'</div>':'')+
-  '<form data-form="merch" data-id="'+e.id+'" class="form" style="margin-top:12px"><label>Item name<input name="name" required placeholder="e.g. T-shirt"></label><label>Price (\u20b5)<input name="price" type="number" min="0.01" step="0.01" required></label><label class="full">Sizes (optional, separate with commas)<input name="sizes" placeholder="S, M, L, XL"></label><div class="full"><button class="btn s">Add merch</button></div></form></div>'}
+  (L.length?'<div style="margin-top:8px">'+L.map(function(m,i){var t=tally(m);var det=Object.keys(t.by).map(function(k){return k+' \u00d7'+t.by[k]}).join(', ');return '<div class="row" style="margin-top:8px"><div class="mthumb" style="'+(m.img?'background-image:url('+m.img+')':'')+'"></div><span><b>'+esc(m.name)+'</b> \u00b7 '+money(m.price)+(m.cat?' <span class="small muted">'+esc(m.cat)+'</span>':'')+(m.colors&&m.colors.length?' <span class="small muted">\u00b7 '+esc(m.colors.join(', '))+'</span>':'')+(m.sizes&&m.sizes.length?' <span class="small muted">('+esc(m.sizes.join(', '))+')</span>':'')+(m.bulkQty?' <span class="small muted">\u00b7 '+m.bulkQty+'+ for '+money(m.bulkPrice)+'</span>':'')+'<br><span class="small muted">Ordered: '+t.tot+(det&&t.tot?' ('+esc(det)+')':'')+'</span></span><span class="sp"></span><button class="btn s d" data-act="rmmerch" data-id="'+e.id+'" data-i="'+i+'">Remove</button></div>'}).join('')+'</div>':'')+
+  '<form data-form="merch" data-id="'+e.id+'" class="form" style="margin-top:12px"><label>Item name<input name="name" required placeholder="e.g. Plain T-shirt"></label><label>Price (\u20b5)<input name="price" type="number" min="0.01" step="0.01" required></label><label>Category<input name="cat" placeholder="Tees, Caps, More"></label><label>Colours (commas)<input name="colors" placeholder="Black, White, Green"></label><label class="full">Sizes (commas, clear for none)<input name="sizes" value="S, M, L, XL, 2XL" placeholder="S, M, L, XL, 2XL"></label><label>Bulk from quantity<input name="bulkQty" type="number" min="2" step="1" placeholder="e.g. 10"></label><label>Bulk price each (\u20b5)<input name="bulkPrice" type="number" min="0.01" step="0.01" placeholder="e.g. 35"></label><div class="full ffield"><span class="lab">Photo (optional)</span><div class="row"><div id="mprev" class="mthumb"></div><label class="btn s o" style="cursor:pointer">Choose photo<input type="file" class="formmerch" accept="image/*" hidden></label></div></div><div class="full"><button class="btn s">Add merch</button></div></form></div>'}
 function tPeople(e){
   var L=regsOf(e.id,true).sort(function(a,b){return a.at-b.at});
   return '<div class="card tw"><div class="row" style="margin-bottom:12px"><h3>Participants ('+regsOf(e.id).length+')</h3><span class="sp"></span>'+(canManage(e)?'<button class="btn s o" data-act="addpart" data-id="'+e.id+'">+ Add participant</button><button class="btn s o" data-act="bulk" data-id="'+e.id+'">Bulk import</button>':'')+'<button class="btn s o" data-act="csvpeople" data-id="'+e.id+'">Export CSV</button></div>'+
@@ -930,8 +950,12 @@ function draw(){
 
 /* ---------- actions ---------- */
 function fd(form){var o={};new FormData(form).forEach(function(v,k){o[k]=v});return o}
+function cssCol(c){c=String(c||'').trim();return /^[#a-zA-Z0-9(),.% -]{1,30}$/.test(c)?c:'#888'}
 function wizSteps(e){var a=['Details'];if(merchOf(e).length)a.push('Merch');a.push('Pay');return a}
-function wizLines(e,W){var out=[];merchOf(e).forEach(function(m){var sz=(m.sizes&&m.sizes.length)?m.sizes:[''];sz.forEach(function(z){var q=W.cart[m.id+'|'+z]||0;if(q>0)out.push({id:m.id,name:m.name,size:z,price:m.price,qty:q})})});return out}
+function merchUnit(m,totalQty){return (m.bulkQty&&m.bulkPrice&&totalQty>=m.bulkQty)?m.bulkPrice:m.price}
+function wizLines(e,W){var by={},items={};merchOf(e).forEach(function(m){items[m.id]=m});
+  Object.keys(W.cart).forEach(function(k){var a=k.split('|');if(items[a[0]]){by[a[0]]=(by[a[0]]||0)+W.cart[k]}});
+  var out=[];Object.keys(W.cart).forEach(function(k){var a=k.split('|'),m=items[a[0]],q=W.cart[k];if(!m||q<1)return;out.push({id:m.id,name:m.name,size:a[1]||'',color:a[2]||'',price:merchUnit(m,by[m.id]),qty:q})});return out}
 function wizDone(pay){
   var W=ui.wiz,e=W&&ev(W.eid),u=me();if(!e||!u)return;
   if(e.status!=='published'||e.deadline<today())return toast('Registration is closed.');
@@ -954,12 +978,25 @@ function wizModal(){
   if(cur==='Details'){
     h+='<form data-form="wiz1" class="form"><label class="full">Your full name<input name="name" required autocomplete="name" value="'+esc(W.name)+'"></label><label class="full">Phone or WhatsApp number<input name="phone" type="tel" required autocomplete="tel" placeholder="e.g. 024 123 4567" value="'+esc(W.phone)+'"></label><div class="full row"><button class="btn">Next</button>'+close+'</div></form>'}
   else if(cur==='Merch'){
-    h+='<p class="muted small">Pick any merch you want. Whatever you pick is added to your total. You can skip this step.</p>'+merchOf(e).map(function(m){var sz=(m.sizes&&m.sizes.length)?m.sizes:[''];return '<div class="card" style="margin:8px 0;padding:12px"><div class="row"><b>'+esc(m.name)+'</b><span class="sp"></span><span>'+money(m.price)+'</span></div>'+sz.map(function(z){var k=m.id+'|'+z,q=W.cart[k]||0;return '<div class="row" style="margin-top:8px"><span class="muted small" style="min-width:60px">'+(z?'Size '+esc(z):'Quantity')+'</span><span class="sp"></span><button class="btn s o" type="button" data-act="wizq" data-k="'+esc(k)+'" data-d="-1" aria-label="One less" '+(q?'':'disabled')+'>\u2212</button><b style="min-width:24px;text-align:center">'+q+'</b><button class="btn s o" type="button" data-act="wizq" data-k="'+esc(k)+'" data-d="1" aria-label="One more">+</button></div>'}).join('')+'</div>'}).join('')+
-    '<div class="row" style="margin:12px 0"><span>Merch so far</span><span class="sp"></span><b>'+money(mt)+'</b></div><div class="row"><button class="btn" type="button" data-act="wizmerchnext">'+(lines.length?'Next':'Skip merch')+'</button>'+back+'</div>'}
+    var all=merchOf(e),cats=[];all.forEach(function(m){var c=m.cat||'More';if(cats.indexOf(c)<0)cats.push(c)});
+    var fc=W.cat&&cats.indexOf(W.cat)>=0?W.cat:'';
+    var shown=all.filter(function(m){return !fc||(m.cat||'More')===fc});
+    var inCart={};Object.keys(W.cart).forEach(function(k){var id0=k.split('|')[0];inCart[id0]=(inCart[id0]||0)+W.cart[k]});
+    h+='<div class="wizshop"><p class="muted small" style="margin:0 0 10px">Pick any merch you want. It is added to your total. You can skip this step.</p>'+
+    (cats.length>1?'<div class="mchips"><button type="button" class="mchip '+(fc?'':'on')+'" data-act="wizcat" data-v="">All<i>'+all.length+'</i></button>'+cats.map(function(c){return '<button type="button" class="mchip '+(fc===c?'on':'')+'" data-act="wizcat" data-v="'+esc(c)+'">'+esc(c)+'<i>'+all.filter(function(m){return (m.cat||'More')===c}).length+'</i></button>'}).join('')+'</div>':'')+
+    '<div class="mgrid">'+shown.map(function(m){var sl=(W.sel&&W.sel[m.id])||{};var cs=m.colors||[],sz=m.sizes||[];var cc=sl.c!==undefined?sl.c:(cs[0]||''),ss=sl.s!==undefined?sl.s:(sz[0]||'');
+      return '<div class="mcard"><div class="mimg" style="'+(m.img?'background-image:url('+m.img+')':'')+'">'+(m.img?'':'<span class="mini">'+esc(m.name.charAt(0).toUpperCase())+'</span>')+'<span class="mprice">'+money(m.price)+'</span></div>'+
+      '<div class="mname">'+esc(m.name)+'</div>'+
+      (cs.length?'<div class="mrow">'+cs.map(function(c){return '<button type="button" class="cdot '+(c===cc?'on':'')+'" style="background:'+esc(cssCol(c))+'" title="'+esc(c)+'" aria-label="Colour '+esc(c)+'" data-act="wizsel" data-id="'+m.id+'" data-f="c" data-v="'+esc(c)+'"></button>'}).join('')+'<span class="small muted">'+esc(cc)+'</span></div>':'')+
+      (sz.length?'<div class="mrow">'+sz.map(function(z){return '<button type="button" class="szc '+(z===ss?'on':'')+'" data-act="wizsel" data-id="'+m.id+'" data-f="s" data-v="'+esc(z)+'">'+esc(z)+'</button>'}).join('')+'</div>':'')+
+      (m.bulkQty&&m.bulkPrice?'<span class="mbulk">'+m.bulkQty+'+ for '+money(m.bulkPrice)+' each</span>':'')+
+      '<div class="row" style="margin:6px 2px 0"><button type="button" class="btn s" data-act="wizadd" data-id="'+m.id+'">Add</button>'+(inCart[m.id]?'<span class="small" style="color:var(--good);font-weight:700">'+inCart[m.id]+' added</span>':'')+'</div></div>'}).join('')+'</div>'+
+    (lines.length?'<h3 style="margin:16px 0 4px">Your picks</h3>'+lines.map(function(m){var k=m.id+'|'+m.size+'|'+m.color;var v=[m.size,m.color].filter(Boolean).join(', ');return '<div class="row" style="margin-top:8px"><span style="min-width:0"><b>'+esc(m.name)+'</b>'+(v?' <span class="small muted">'+esc(v)+'</span>':'')+'<br><span class="small muted">'+money(m.price)+' each</span></span><span class="sp"></span><button class="btn s o" type="button" data-act="wizq" data-k="'+esc(k)+'" data-d="-1" aria-label="One less">\u2212</button><b style="min-width:22px;text-align:center">'+m.qty+'</b><button class="btn s o" type="button" data-act="wizq" data-k="'+esc(k)+'" data-d="1" aria-label="One more">+</button></div>'}).join(''):'')+
+    '<div class="row" style="margin:14px 0"><span>Merch so far</span><span class="sp"></span><b>'+money(mt)+'</b></div><div class="row"><button class="btn" type="button" data-act="wizmerchnext">'+(lines.length?'Next':'Skip merch')+'</button>'+back+'</div></div>'}
   else{
     h+='<div class="card" style="margin:8px 0;padding:12px"><h3>Your bill</h3>'+
     '<div class="row" style="margin-top:8px"><span>Ticket</span><span class="sp"></span><span>'+(e.fee?money(e.fee):'Free')+'</span></div>'+
-    lines.map(function(m){return '<div class="row" style="margin-top:6px"><span class="small">'+m.qty+' \u00d7 '+esc(m.name)+(m.size?' ('+esc(m.size)+')':'')+'</span><span class="sp"></span><span>'+money(m.price*m.qty)+'</span></div>'}).join('')+
+    lines.map(function(m){return '<div class="row" style="margin-top:6px"><span class="small">'+m.qty+' \u00d7 '+esc(m.name)+([m.size,m.color].filter(Boolean).length?' ('+esc([m.size,m.color].filter(Boolean).join(', '))+')':'')+'</span><span class="sp"></span><span>'+money(m.price*m.qty)+'</span></div>'}).join('')+
     '<div class="row" style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><b>Total</b><span class="sp"></span><b>'+money(total)+'</b></div></div>';
     if(total>0){
       h+=(e.payLink?'<p class="muted small">Step 1: pay '+money(total)+' on Paystack. Step 2: tell us the method and reference below.</p><p><a class="btn" target="_blank" rel="noopener" href="'+esc(e.payLink)+'">1. Open Paystack to pay</a></p>':'<p class="muted small">No money is taken on this site. Pay the organiser, then they confirm it. Your payment stays pending until then.</p>')+
@@ -1016,6 +1053,9 @@ document.addEventListener('click',function(ev0){
     ui.wiz={eid:id,i:0,name:u.name||'',phone:u.phone||'',cart:{}};ui.modal={t:'wiz'};return draw()}
   if(a==='wizback'){if(ui.wiz&&ui.wiz.i>0){ui.wiz.i--;draw()}return}
   if(a==='wizq'){var W0=ui.wiz;if(!W0)return;var k0=t.getAttribute('data-k'),dd=parseInt(t.getAttribute('data-d'));var q0=Math.max(0,Math.min(10,(W0.cart[k0]||0)+dd));if(q0)W0.cart[k0]=q0;else delete W0.cart[k0];draw();return}
+  if(a==='wizcat'){ui.wiz.cat=t.getAttribute('data-v')||'';draw();return}
+  if(a==='wizsel'){var W2=ui.wiz;W2.sel=W2.sel||{};var o2=W2.sel[id]||(W2.sel[id]={});o2[t.getAttribute('data-f')]=t.getAttribute('data-v');draw();return}
+  if(a==='wizadd'){var W3=ui.wiz,m3=merchOf(ev(W3.eid)).filter(function(x){return x.id===id})[0];if(!m3)return;var sl3=(W3.sel&&W3.sel[id])||{};var c3=sl3.c!==undefined?sl3.c:((m3.colors||[])[0]||''),s3=sl3.s!==undefined?sl3.s:((m3.sizes||[])[0]||'');var k3=id+'|'+s3+'|'+c3;W3.cart[k3]=Math.min(10,(W3.cart[k3]||0)+1);draw();return}
   if(a==='wizmerchnext'){ui.wiz.i++;draw();return}
   if(a==='wizlater'){wizDone(null);return}
   if(a==='rmmerch'){var em=ev(id),Lm=merchOf(em).slice();Lm.splice(parseInt(t.getAttribute('data-i')),1);em.merch=Lm;save();draw();return}
@@ -1085,6 +1125,7 @@ document.addEventListener('input',function(e){var t=e.target;
 document.addEventListener('change',function(ev3){
   var t3=ev3.target;if(!t3||t3.id!=='herovid')return;var f3=t3.files&&t3.files[0];if(!f3)return;if(f3.size>80*1048576)return toast('That video is too big. Use one under 80 MB.');
   ui.vurl=URL.createObjectURL(f3);vidPut(f3);draw()});
+document.addEventListener('change',function(ev7){var t7=ev7.target;if(t7&&t7.classList&&t7.classList.contains('formmerch')){var f7=t7.files&&t7.files[0];if(!f7)return;shrink(f7,function(url){ui.mimg=url;var pv=document.getElementById('mprev');if(pv)pv.style.backgroundImage='url('+url+')'},440)}});
 document.addEventListener('change',function(ev6){var t6=ev6.target;if(t6&&t6.classList&&t6.classList.contains('formfly')){var f6=t6.files&&t6.files[0];if(!f6)return;shrink(f6,function(url){ui.ff={url:url};var pv=document.getElementById('ffprev');if(pv){pv.style.backgroundImage='url('+url+')';pv.innerHTML='';var hint=t6.closest('.ffield').querySelector('.fhint');if(hint)hint.textContent='Flyer added. Save the event to keep it.'}},1350)}});
 document.addEventListener('change',function(ev5){
   var t5=ev5.target;if(!t5||!t5.classList||!t5.classList.contains('flyfile'))return;var f5=t5.files&&t5.files[0];if(!f5)return;var e5=ev(t5.getAttribute('data-id'));if(!e5||!canManage(e5))return;
@@ -1130,7 +1171,11 @@ document.addEventListener('submit',function(e){
   if(f==='bulk'){var ee7=ev(id);var added=0,skip=0;String(d.list).split('\n').forEach(function(line){line=line.trim();if(!line)return;var p=line.split(',');var nm=p[0].trim();if(!nm)return;if(slots(ee7)<1||regsOf(id).some(function(r){return r.name.toLowerCase()===nm.toLowerCase()})){skip++;return}addReg(ee7,nm,(p[1]||'').trim(),null);added++});ui.modal=null;save();toast(added+' added'+(skip?', '+skip+' skipped (full or duplicate)':'')+'.');draw();return}
   if(f==='wiz1'){var W1=ui.wiz;if(!W1)return;W1.name=String(d.name||'').trim();W1.phone=String(d.phone||'').trim();if(!W1.name)return toast('Please enter your name.');if(W1.phone.replace(/\D/g,'').length<9)return toast('Please enter a phone number we can reach you on.');W1.i++;draw();return}
   if(f==='wiz3'){wizDone({method:d.method,ref:String(d.ref||'').trim()});return}
-  if(f==='merch'){var e15=ev(id),nm15=String(d.name||'').trim(),pr15=num(d.price);if(!nm15||!(pr15>0))return toast('Enter the item name and a price above zero.');var L15=merchOf(e15).slice();if(L15.length>=12)return toast('You can add up to 12 merch items.');L15.push({id:uid(),name:nm15,price:pr15,sizes:String(d.sizes||'').split(',').map(function(x){return x.trim()}).filter(Boolean).slice(0,10)});e15.merch=L15;audit('merch added',nm15);save();draw();return}
+  if(f==='merch'){var e15=ev(id),nm15=String(d.name||'').trim(),pr15=num(d.price);if(!nm15||!(pr15>0))return toast('Enter the item name and a price above zero.');var L15=merchOf(e15).slice();if(L15.length>=10)return toast('You can add up to 10 merch items.');
+    var ls=function(x){return String(x||'').split(',').map(function(y){return y.trim()}).filter(Boolean).slice(0,10)};
+    var bq=parseInt(d.bulkQty)||0,bp=num(d.bulkPrice);if(bq&&!(bp>0&&bp<pr15))return toast('The bulk price must be lower than the normal price.');
+    var it={id:uid(),name:nm15,price:pr15,cat:String(d.cat||'').trim(),colors:ls(d.colors),sizes:ls(d.sizes)};if(bq>=2&&bp>0){it.bulkQty=bq;it.bulkPrice=bp}if(ui.mimg)it.img=ui.mimg;ui.mimg=null;
+    L15.push(it);e15.merch=L15;audit('merch added',nm15);save();draw();return}
   if(f==='gate'||f==='ttype'){var e13=ev(id),nm=String(d.name||'').trim();if(!nm)return;var k13=f==='gate'?'gates':'types',L13=(k13==='gates'?gatesOf(e13):typesOf(e13)).slice();if(L13.indexOf(nm)<0)L13.push(nm);e13[k13]=L13;save();draw();return}
   if(f==='checkin'){ui.checkMsg=checkCode(id,d.code).m;draw();return}
   if(f==='adddest'){var fl=e.target.querySelector('input[type=file]').files[0];if(!fl)return toast('Choose a picture first.');var nm2=d.name.trim();S.dests=S.dests||{over:{},custom:[]};if(destList().some(function(x){return x.name.toLowerCase()===nm2.toLowerCase()}))return toast('That destination already exists.');
