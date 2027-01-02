@@ -329,6 +329,8 @@ table{color:inherit;font:inherit}.studio .main{min-height:calc(100vh - 72px)}
 .studio .main,.studio.lk-header .main,.studio.lk-dock .main{background:transparent;border-radius:0;margin:0 auto}
 .studio:not(.lk-header):not(.lk-dock) .main{margin:0}
 .studio .topbar,.sun.studio .topbar{border-bottom:0}
+.studio .topbar{background:var(--bg);transition:transform .25s ease}
+.tbh .studio .topbar{transform:translateY(-110%)}
 /* smaller icon rail */
 @media(min-width:821px){
 .studio:not(.lk-side):not(.lk-header):not(.lk-dock) .app{grid-template-columns:60px minmax(0,1fr)}
@@ -1468,6 +1470,7 @@ function cGoogle(){if(!CL){toast('Still connecting to the server. Wait a few sec
 function cReset(email){if(!email)return toast('Type your email first, then tap Forgot password.');CL.U.sendPasswordResetEmail(CL.auth,String(email).trim()).then(function(){toast('Password reset link sent. Check your email.')}).catch(function(e){toast(cAuthMsg(e))})}
 function cLogout(){return CL.U.signOut(CL.auth)}
 
+(function(){var ly=0,tk=false,h=document.documentElement;window.addEventListener('scroll',function(){if(tk)return;tk=true;requestAnimationFrame(function(){tk=false;var y=window.pageYOffset||0;if(y<70)h.classList.remove('tbh');else if(y>ly+6)h.classList.add('tbh');else if(y<ly-6)h.classList.remove('tbh');ly=y})},{passive:true})})();
 window.addEventListener('hashchange',function(){ui.modal=null;ui.fly='';ui.checkMsg='';draw();window.scrollTo(0,0)});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ui.modal){ui.modal=null;draw()}});
 draw();
